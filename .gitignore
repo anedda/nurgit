@@ -1,0 +1,13 @@
+/target
+/dist
+/out
+node_modules
+src-tauri/gen
+*.log
+.DS_Store
+*.zip
+__pycache__
+
+# Working notes, not published
+/dev-local/
+/CLAUDE.local.md
