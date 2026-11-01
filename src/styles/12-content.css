@@ -1,0 +1,47 @@
+/* --- Content ------------------------------------------------------------------ */
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.viewtabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.viewtabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: default;
+}
+/* A tab you can click shows it: its text takes the full colour, with a light background and a quiet line (the red one is for the tab in front). */
+.viewtabs button:hover:not(:disabled):not(.active) {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--fg) 30%, transparent);
+}
+.viewtabs button.active {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+/* The icon of the tab in front is red, like its line. */
+.viewtabs button.active svg {
+  color: var(--accent);
+}
+.previewnote {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}

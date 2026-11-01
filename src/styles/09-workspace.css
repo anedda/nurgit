@@ -1,0 +1,21 @@
+/* The window with a repository open. The rules of each view are in the files that follow, in the order of the cascade. */
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+
+/* A repository: the column of icons the whole height at the left, and the rest (toolbar, sidebar, page) beside it. */
+.workspace.repo {
+  flex-direction: row;
+}
+.wscol {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

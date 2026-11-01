@@ -1,0 +1,9 @@
+[package]
+name = "nurgit-askpass"
+description = "Lets git ask the user for passwords through the app: a local server and the small program git runs"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+
+[dependencies]
+getrandom = "0.3"

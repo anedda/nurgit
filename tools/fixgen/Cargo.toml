@@ -1,0 +1,11 @@
+[package]
+name = "nurgit-fixgen"
+description = "Builds a repository with every kind of change and prints what the app would receive from git, as JSON (fixtures for the UI test)"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+
+[dependencies]
+nurgit-git = { path = "../../crates/git" }
+nurgit-testrepo = { path = "../testrepo" }
+serde_json = "1"

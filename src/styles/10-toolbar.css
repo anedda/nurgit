@@ -1,0 +1,156 @@
+/* --- Repository tabs and toolbar ------------------------------------------- */
+.repotabs {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 8px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.repotab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 16rem;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--fg);
+  background: var(--bg);
+  font: inherit;
+  white-space: nowrap;
+  opacity: 0.75;
+  /* Selected text in a tab would turn a drag into the browser's own text drag. */
+  user-select: none;
+}
+.repotab .x {
+  opacity: 0.6;
+}
+/* The tab in front: full strength, with the accent line on top. */
+.repotab.active {
+  opacity: 1;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.repotab.active .x {
+  opacity: 0.9;
+}
+/* Hovering a tab that is not in front: full strength and a light background; the line stays with the active one. */
+.repotab:not(.add):hover:not(.active):not(.dragging) {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fg) 7%, var(--bg));
+}
+/* The buttons at the ends look like buttons, not like tabs. */
+.repotab.add {
+  padding: 5px 9px;
+  border-color: transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  opacity: 1;
+}
+.repotab.add:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+.toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.toolbar .sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 6px;
+}
+/* The branch you are on: the one coloured thing in the bar. */
+.branchchip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  color: var(--fg);
+  font: inherit;
+  cursor: default;
+}
+.branchchip:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
+}
+.branchchip svg {
+  color: var(--accent);
+}
+/* The actions in two groups: the network (fetch, pull, push) and the local ones (stash, branch). */
+.toolgroup {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 6px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.toolgroup .tool:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  border-color: transparent;
+}
+/* The arrow at the right of Push: it belongs to that button, so it is narrow and close to it. */
+.toolgroup .tool.splitarrow {
+  margin-left: -4px;
+  padding: 4px 3px;
+}
+.tool.alone {
+  border-color: var(--border);
+  background: var(--surface);
+}
+/* The button on its own (Refresh) answers the pointer like the ones of a group: the same tint. */
+.tool.alone:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fg) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--fg) 25%, var(--border));
+}
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: default;
+}
+.tool:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.badge {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--accent-chip);
+  color: #000;
+  font-size: var(--fs-xs);
+  line-height: 16px;
+  text-align: center;
+}
+/* The page chosen in the analysis, in the bar over it. */
+.toolgroup .tool.on {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+.toolgroup .tool.on svg {
+  color: var(--accent);
+}

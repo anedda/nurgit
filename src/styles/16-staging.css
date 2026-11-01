@@ -1,0 +1,175 @@
+/* --- Staging, committing, confirmation ------------------------------------------------------ */
+.fgroup li {
+  position: relative;
+}
+.rowactions {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  gap: 2px;
+}
+.fgroup li:hover .rowactions,
+.fgroup li:focus-within .rowactions,
+.fgroup li.sel .rowactions {
+  display: flex;
+}
+.rowbtn {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  line-height: 1;
+  cursor: default;
+}
+.rowbtn svg {
+  width: 12px;
+  height: 12px;
+}
+.rowbtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fg) 9%, var(--bg));
+}
+/* Stage is green and discard is red, so the safe action and the one that loses work do not look alike. */
+.rowbtn.stage {
+  color: var(--add-fg);
+  background: color-mix(in srgb, var(--add-fg) 15%, var(--bg));
+}
+.rowbtn.danger {
+  color: var(--del-fg);
+  background: color-mix(in srgb, var(--del-fg) 20%, var(--bg));
+}
+.rowbtn.stage:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--add-fg) 30%, var(--bg));
+}
+.rowbtn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--del-fg) 30%, var(--bg));
+}
+.rowbtn:disabled,
+.pickbar button:disabled {
+  opacity: 0.45;
+}
+.banner.info {
+  background: var(--add);
+  color: var(--add-fg);
+}
+.amendwarn {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+/* Picking rows: a checkbox column, and a bar over each block. */
+.rowwrap {
+  display: block;
+}
+.sl.editable {
+  grid-template-columns: 24px 44px minmax(0, 1fr) 44px minmax(0, 1fr);
+}
+.sl .pick {
+  display: grid;
+  place-items: center;
+}
+.sl.picked {
+  outline: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  outline-offset: -1px;
+}
+.hunkbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 32px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--ui, inherit);
+}
+/* Where the block is and what it does, at the left; the actions go to the right. */
+.hunkinfo {
+  flex: 1;
+  font-family: var(--mono);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.pickbar button {
+  white-space: nowrap;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs-xs);
+  line-height: 18px;
+  cursor: default;
+}
+.pickbar button.danger,
+.modal button.danger {
+  color: var(--del-fg);
+}
+.pickbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pickbar .link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.modalback {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+.modal {
+  max-width: 420px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.modal p {
+  margin: 0 0 14px;
+}
+.modalbtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.modalbtns button {
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  cursor: default;
+}
+
+.viewbox {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.viewbox[hidden] {
+  display: none;
+}
+.commitdetail .diffpane {
+  min-height: 0;
+}

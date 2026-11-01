@@ -1,0 +1,61 @@
+/* --- Several repositories: close button of a tab, panes ------------------------------------ */
+.repotab .x {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+.repotab .x::before {
+  content: "×";
+}
+.repotab .x:hover {
+  opacity: 1;
+  color: var(--del-fg);
+  background: color-mix(in srgb, var(--del-fg) 14%, transparent);
+}
+.repotab {
+  cursor: pointer;
+}
+.repotab.add {
+  cursor: pointer;
+}
+/* Dragging a tab: it follows the pointer and a mark shows where it would land. */
+.repotab.dragging {
+  position: relative;
+  z-index: 2;
+  opacity: 0.95;
+  cursor: grabbing;
+  user-select: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25), inset 0 2px 0 var(--accent);
+}
+.tabmark {
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  width: 2px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 3;
+}
+/* A tab that is not in front stays in the page (its state, its running operation) but is not shown. */
+.tabpane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tabpane[hidden] {
+  display: none;
+}
+.askrepo {
+  margin: -4px 0 8px;
+  font-size: var(--fs-xs);
+}

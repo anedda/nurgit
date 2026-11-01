@@ -1,0 +1,371 @@
+/* --- Real data: file buttons, disabled controls, side-by-side diff ---------------------- */
+.grow {
+  flex: 1;
+}
+.tool:disabled,
+.link:disabled,
+.primary:disabled,
+.viewtabs button:disabled,
+.commitbox input:disabled,
+.commitbox textarea:disabled {
+  opacity: 0.45;
+}
+.tool:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+}
+.fgroup li {
+  padding: 0;
+}
+.fileitem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  min-width: 0;
+}
+.fileitem:hover {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.st-C { background: #7e22ce; color: #fff; }
+.nochanges {
+  padding: 16px 12px;
+  margin: 0;
+}
+.banner {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.bannertext {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The cross that closes a bar: as quiet as the text, clearer under the pointer. */
+.bannerclose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -1px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+}
+.bannerclose:hover,
+.bannerclose:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  outline: none;
+}
+.banner.error {
+  background: var(--del);
+  color: var(--del-fg);
+}
+
+.diffmsg {
+  padding: 24px;
+  color: var(--muted);
+}
+.diffmsg.error {
+  color: var(--del-fg);
+}
+/* Side by side: line number and text of the left, then of the right. */
+.sl {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px minmax(0, 1fr);
+  min-height: 20px;
+  line-height: 20px;
+  white-space: pre;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 20px;
+}
+.sl .ln {
+  padding-right: 8px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+.sl code {
+  padding: 0 8px;
+  overflow: hidden;
+  font-family: inherit;
+}
+.sl code:nth-of-type(1) {
+  border-right: 1px solid var(--border);
+}
+.sl.changed code:nth-of-type(1),
+.sl.leftOnly code:nth-of-type(1) {
+  background: var(--del);
+}
+.sl.changed code:nth-of-type(2),
+.sl.rightOnly code:nth-of-type(2) {
+  background: var(--add);
+}
+.sl mark {
+  border-radius: 2px;
+  color: inherit;
+}
+.sl code:nth-of-type(1) mark {
+  background: color-mix(in srgb, var(--del-fg) 35%, transparent);
+}
+.sl code:nth-of-type(2) mark {
+  background: color-mix(in srgb, var(--add-fg) 35%, transparent);
+}
+
+
+/* Unified: the old line and the new one in one column; two numbers, a sign, the text. */
+.ul {
+  display: grid;
+  grid-template-columns: 44px 44px 18px minmax(0, 1fr);
+  min-height: 20px;
+  line-height: 20px;
+  white-space: pre;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 20px;
+}
+.ul.editable {
+  grid-template-columns: 24px 44px 44px 18px minmax(0, 1fr);
+}
+.ul .ln {
+  padding-right: 8px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+.ul .sign {
+  text-align: center;
+  user-select: none;
+}
+.ul code {
+  padding: 0 8px 0 4px;
+  overflow: hidden;
+  font-family: inherit;
+}
+.ul .pick {
+  display: grid;
+  place-items: center;
+}
+.ul.del {
+  background: var(--del);
+}
+.ul.add {
+  background: var(--add);
+}
+.ul.del .sign {
+  color: var(--del-fg);
+}
+.ul.add .sign {
+  color: var(--add-fg);
+}
+.ul mark {
+  border-radius: 2px;
+  color: inherit;
+}
+.ul.del mark {
+  background: color-mix(in srgb, var(--del-fg) 35%, transparent);
+}
+.ul.add mark {
+  background: color-mix(in srgb, var(--add-fg) 35%, transparent);
+}
+.ul.picked {
+  outline: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  outline-offset: -1px;
+}
+/* The switch between the two views, at the right of the title of a diff. */
+.viewseg {
+  display: flex;
+  align-self: center;
+  margin-left: auto;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.viewseg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.viewseg button:hover {
+  color: var(--fg);
+}
+.viewseg button[aria-pressed="true"] {
+  color: var(--fg);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* The title of a diff: the status of the file, its folders dimmed and its name in evidence. */
+.difftitle .fpath {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+.difftitle .fpath b {
+  font-weight: 600;
+}
+.difftitle .st {
+  align-self: center;
+}
+.difftitle .viewseg {
+  margin-left: auto;
+}
+/* As tall as the switch beside it (its frame and padding included) and with the same letters. */
+.difftitle .fileact {
+  align-self: center;
+  margin-left: auto;
+  padding: 5px 12px;
+  font-size: var(--fs-sm);
+}
+.difftitle .fileact + .viewseg {
+  margin-left: 0;
+}
+
+/* Over the two columns of a side by side diff: what each one is (an id, the index, the working tree). */
+.sidehead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px minmax(0, 1fr);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sidehead .side {
+  padding: 0 8px;
+}
+.sidehead code {
+  margin-left: 4px;
+  font-family: var(--mono);
+  text-transform: none;
+}
+
+/* A stretch of unchanged lines folded: one bar, a click shows the lines. */
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 12px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: default;
+}
+.fold:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 8%, var(--surface));
+}
+/* A file that is gone: its name crossed out, in the list and in the title of its diff. */
+.fpath.gone b,
+.fgroup li.deleted .fname {
+  text-decoration: line-through;
+}
+
+/* Reading options of a diff: spaces, wrapping, the lines around a change. */
+.diffopts {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.diffopts + .viewseg {
+  margin-left: 0;
+}
+.diffopts button,
+.diffopts select {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* In a dialog `.modal select` (a full width field) would win over the select of the bar: this keeps it a bar button. */
+.modal .diffopts select {
+  width: auto;
+  padding: 0 8px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+/* The list that opens is drawn with the colours of the page, not the ones of the bar button. */
+.diffopts select option {
+  background: var(--bg);
+  color: var(--fg);
+}
+/* The two switches are icons: square, with the name in the tooltip and for screen readers. */
+.diffopts button.icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  padding: 0;
+}
+.diffopts button:hover,
+.diffopts select:hover {
+  color: var(--fg);
+}
+.diffopts button[aria-pressed="true"] {
+  color: var(--fg);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.difftitle .fileact + .diffopts {
+  margin-left: 0;
+}
+/* Long lines wrap: the row grows, the numbers stay at the top. */
+.diffbody.wrap .sl,
+.diffbody.wrap .ul {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diffbody.wrap .sl .ln,
+.diffbody.wrap .ul .ln {
+  align-self: start;
+}

@@ -1,0 +1,16 @@
+[package]
+name = "nurgit-git"
+description = "Runs git as a process and reads its output; no dependency on the UI"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+nurgit-diff = { path = "../diff" }
+nurgit-graph = { path = "../graph" }
+
+[dev-dependencies]
+tempfile = "3"
+nurgit-testrepo = { path = "../../tools/testrepo" }

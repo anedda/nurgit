@@ -1,0 +1,14 @@
+[package]
+name = "nurgit-watch"
+description = "Watches a working tree and reports, grouped, when it changes; no dependency on the UI"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+
+[dependencies]
+notify = "8"
+
+[dev-dependencies]
+tempfile = "3"
+nurgit-testrepo = { path = "../../tools/testrepo" }
+nurgit-git = { path = "../git" }

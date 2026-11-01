@@ -1,0 +1,99 @@
+body {
+  overflow: hidden;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Title bar ------------------------------------------------------------ */
+.titlebar {
+  flex: none;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.titlebar:not(.custom):empty {
+  height: 0;
+  border: 0;
+}
+.tb-logo {
+  margin: 0 8px 0 10px;
+}
+.titledrag {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.winctl {
+  display: flex;
+  align-self: stretch;
+}
+.winctl button {
+  width: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+.winctl button:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.winctl button.close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+/* Invisible strips along the edges: a window without a system bar must resize by hand. */
+.rz {
+  position: fixed;
+  z-index: 10;
+}
+.rz.n,
+.rz.s {
+  left: 6px;
+  right: 6px;
+  height: 4px;
+  cursor: ns-resize;
+}
+.rz.e,
+.rz.w {
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  cursor: ew-resize;
+}
+.rz.n { top: 0; }
+.rz.s { bottom: 0; }
+.rz.w { left: 0; }
+.rz.e { right: 0; }
+.rz.nw,
+.rz.ne,
+.rz.sw,
+.rz.se {
+  width: 8px;
+  height: 8px;
+}
+.rz.nw { top: 0; left: 0; cursor: nwse-resize; }
+.rz.se { bottom: 0; right: 0; cursor: nwse-resize; }
+.rz.ne { top: 0; right: 0; cursor: nesw-resize; }
+.rz.sw { bottom: 0; left: 0; cursor: nesw-resize; }
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}

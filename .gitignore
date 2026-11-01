@@ -11,3 +11,4 @@ __pycache__
 # Working notes, not published
 /dev-local/
 /CLAUDE.local.md
+/tools/ui-test/out

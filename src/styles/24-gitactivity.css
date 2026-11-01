@@ -1,0 +1,131 @@
+/* The git commands in a small panel under the toolbar: not a dialog, what is behind it keeps working. */
+.gitact {
+  position: fixed;
+  top: 112px;
+  right: 16px;
+  z-index: 20;
+  width: min(480px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+  font-size: var(--fs-sm);
+}
+.gitact header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gitact .grow {
+  flex: 1;
+}
+.actbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  cursor: default;
+}
+.actbtn:hover {
+  background: color-mix(in srgb, var(--fg) 9%, var(--surface));
+}
+.actbtn[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.actbtn.icon {
+  padding: 3px 5px;
+}
+.actrow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.actline,
+.acthist li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.gitact code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.gitact .mark {
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+.gitact .time {
+  flex: none;
+}
+.gitact .progress {
+  margin: 0;
+  padding-left: calc(1em + 8px);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.actrow.failed .mark,
+.acthist li.failed .mark {
+  color: var(--del-fg);
+  font-weight: 700;
+}
+.actrow.ok .mark,
+.acthist li.ok .mark {
+  color: var(--add-fg);
+}
+.acterr {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--del);
+  color: var(--del-fg);
+  font-family: var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow: auto;
+}
+.actbtns {
+  display: flex;
+  gap: 6px;
+  padding-left: calc(1em + 8px);
+}
+.acthist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.acthist ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.acthist p {
+  margin: 0;
+}
+.actreads {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}

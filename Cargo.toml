@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/git", "crates/diff", "crates/watch", "crates/graph",
+    "crates/askpass", "tools/testrepo", "tools/fixgen", "src-tauri"]
+# `cargo build` / `cargo test` from the root compile only the git and diff crates and the test-repository tool:
+# the Tauri app needs the system libraries of the webview and is built with `npm run tauri build`.
+default-members = ["crates/git", "crates/diff", "crates/watch", "crates/graph", "crates/askpass", "tools/testrepo", "tools/fixgen"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

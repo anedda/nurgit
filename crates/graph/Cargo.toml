@@ -1,0 +1,9 @@
+[package]
+name = "nurgit-graph"
+description = "Lays out the commit graph in lanes, like git log --graph; no dependency on git or the UI"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

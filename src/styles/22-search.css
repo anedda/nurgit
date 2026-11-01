@@ -1,0 +1,110 @@
+/* --- Search and filter fields, and the square buttons next to them ------------------------- */
+.search-field {
+  flex: 0 1 380px;
+  min-width: 14rem;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* Nothing matches: the border says so, and so does the text inside. */
+.search-field.none {
+  border-color: var(--del-fg);
+}
+.search-field.none:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--del-fg) 22%, transparent);
+}
+.search-field > svg {
+  flex: none;
+  color: var(--muted);
+}
+.search-field .search-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  color: var(--fg);
+  font: inherit;
+}
+.search-count {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.search-field.none .search-count {
+  color: var(--del-fg);
+}
+.search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+}
+.search-clear:hover {
+  color: var(--fg);
+}
+/* The two arrows together, in a box. */
+.search-nav {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.squarebtn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--fg);
+  cursor: pointer;
+}
+.squarebtn:hover:not(:disabled) {
+  background: var(--bg);
+  border-color: var(--border);
+}
+.squarebtn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.squarebtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.squarebtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* In the sidebar the field takes the width of the panel. */
+.sbfilterrow .search-field {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}

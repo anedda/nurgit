@@ -1,0 +1,385 @@
+/* --- M7: start page, clone, settings, About ---------------------------------------------- */
+/* The start page: a column with the three ways in, the recent repositories, and the git found at the bottom. */
+.home {
+  background: var(--bg);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.homewrap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(820px, 100% - 48px);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 6vh 0 12px;
+}
+.homehead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.homehead h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.homenote {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+.homenote.error {
+  color: var(--del-fg);
+  border-color: color-mix(in srgb, var(--del-fg) 45%, transparent);
+  background: color-mix(in srgb, var(--del-fg) 10%, transparent);
+}
+.homenote.warn {
+  color: var(--chg-fg);
+  border-color: color-mix(in srgb, var(--chg-fg) 45%, transparent);
+  background: color-mix(in srgb, var(--chg-fg) 10%, transparent);
+}
+.homebtns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.homecard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.homecard:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+.homecard:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.homecard.primary {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg));
+}
+.homecard b {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.cardicon,
+.recenticon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+}
+.cardicon {
+  width: 34px;
+  height: 34px;
+}
+.homecard.primary .cardicon {
+  color: #fff;
+  background: var(--accent);
+}
+.homecard kbd {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+}
+.recenthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.recent .recenthead h2 {
+  margin: 0;
+}
+/* "Clear the list": a framed button with the bin, as on the start page of NurDiff; the frame takes the accent under the pointer. */
+.clearlist {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.clearlist:hover,
+.clearlist:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.recent h2 {
+  margin: 0 0 8px;
+  font-size: var(--fs);
+  font-weight: 600;
+}
+.recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.recent li {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.recent li + li {
+  border-top: 1px solid var(--border);
+}
+.recent li:hover {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.recentopen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recentopen:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.recenticon {
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.recenttext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recentname {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.openbadge {
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: var(--fs-xs);
+}
+.recent .path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+.chev {
+  flex: none;
+  color: var(--muted);
+  font-size: 18px;
+}
+.recentdate {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+/* The × to take a repository off the list sits over the arrow, and shows only on the row under the pointer or with the focus. */
+.recent li:hover .chev,
+.recent li:focus-within .chev {
+  visibility: hidden;
+}
+.recentforget {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 16px;
+  opacity: 0;
+  cursor: pointer;
+}
+.recent li:hover .recentforget,
+.recent li:focus-within .recentforget {
+  opacity: 1;
+}
+.recentforget:hover,
+.recentforget:focus-visible {
+  color: var(--del-fg);
+  outline: none;
+}
+/* The tips: small cards under a title in the style of the one of the recent repositories. */
+/* At the bottom of the page, just above the line with git and the links: the free room is above them. */
+.tips {
+  margin-top: auto;
+  padding-top: 24px;
+}
+.tips + .homefoot {
+  margin-top: 16px;
+}
+.tips h2 {
+  margin: 0 0 8px;
+  font-size: var(--fs);
+  font-weight: 600;
+}
+.tipcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 12px;
+}
+.tipcard {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.tiphead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tiphead kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.tipcard p {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.homefoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.gitpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.gitpill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.gitpill.ok i {
+  background: var(--add-fg);
+}
+.gitpill.warn i {
+  background: var(--chg-fg);
+}
+.gitpill.error i {
+  background: var(--del-fg);
+}
+.homelinks {
+  display: flex;
+  gap: 16px;
+}
+.linkish {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.linkish:hover {
+  color: var(--fg);
+}
+.modal .inputrow {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.modal .field .inputrow {
+  color: inherit;
+  font-size: inherit;
+}
+.modal .inputrow input {
+  flex: 1;
+  min-width: 0;
+}
+.modal select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+.modal .hint {
+  margin: -4px 0 8px;
+  font-size: var(--fs-xs);
+}
+.modal.settings .modalbtns .grow {
+  flex: 1;
+}
+.modal.about {
+  text-align: center;
+}
+.modal.about h2 {
+  margin: 6px 0;
+}
+.repotabs .grow {
+  flex: 1;
+}

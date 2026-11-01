@@ -1,0 +1,392 @@
+/* --- M4: sidebar entries, menus, prompt ------------------------------------------ */
+.sbsec h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 8px;
+}
+.sbsec li {
+  padding: 0;
+}
+.sbitem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 12px 3px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  overflow: hidden;
+}
+.sbsec li.cur .sbitem {
+  padding-left: 12px;
+}
+.sbitem:hover,
+.sbitem:focus-visible {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+/* The entry picked (clicked, or reached with the arrow keys): the history shows the commit it points to. */
+.sbsec li.sel .sbitem {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.sblabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sbbadge {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.ctxmenu {
+  position: fixed;
+  z-index: 50;
+  min-width: 200px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.ctxmenu li {
+  position: relative;
+}
+/* A submenu opens beside its item (at the left of the menu when there is no room at the right). */
+.ctxmenu.ctxsub {
+  position: absolute;
+  top: -5px;
+  left: 100%;
+  min-width: 180px;
+  max-width: min(480px, 90vw);
+}
+/* A long name stays on one line: the menu grows with it, and past its limit the end is cut (the full name is the tooltip). */
+.ctxsub button {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ctxmenu.ctxsub.left {
+  left: auto;
+  right: 100%;
+}
+.ctxmenu button.hassub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ctxarrow {
+  color: var(--muted);
+}
+.ctxmenu li.sep {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.ctxmenu button {
+  display: block;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.ctxmenu button:hover:not(:disabled),
+.ctxmenu button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: none;
+}
+.ctxmenu button:disabled {
+  color: var(--muted);
+}
+.ctxmenu button.danger {
+  color: var(--del-fg);
+}
+
+.modal.prompt {
+  min-width: 340px;
+}
+.modal.prompt h2 {
+  margin: 0 0 10px;
+  font-size: var(--fs-base, 14px);
+}
+.modal .field {
+  display: block;
+  margin-bottom: 10px;
+}
+.modal .field span {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.modal .field input,
+.modal .field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+.modal .check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.modalbtns button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+/* A question with several answers: each one a row with its name and what it does, as the cards of the start page; the first,
+   the usual one, has the accent. Cancel is under them, at the right, as in the other dialogs. */
+.modal.choice {
+  width: min(460px, 92vw);
+}
+.choiceopts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.choiceopt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.choicetext {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.choiceicon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+}
+.choiceopt.usual .choiceicon {
+  color: #fff;
+  background: var(--accent);
+}
+.choiceopt.usual {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.choiceopt:hover,
+.choiceopt:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.choiceopt .muted {
+  font-size: var(--fs-sm);
+}
+.choiceopt .mono {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.modalbtns button:disabled {
+  opacity: 0.5;
+}
+
+.modal.rebase {
+  width: min(680px, 92vw);
+  max-width: none;
+}
+.modal.rebase h2 {
+  margin: 0 0 6px;
+  font-size: var(--fs-base, 14px);
+}
+.modal .hint.warn {
+  color: var(--del-fg);
+}
+.rebaserows {
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 55vh;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.rebaserow {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.rebaserow:last-child {
+  border-bottom: 0;
+}
+.rebaserow.drop .subject {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.rebaseline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rebaseline select {
+  width: 8.5em;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+.rebaseline .oid {
+  color: var(--muted);
+}
+.rebaseline .subject {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rebaseline button {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg);
+}
+.rebaseline button:disabled {
+  opacity: 0.4;
+}
+.rebaserow textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The history of one file: the commits at the left, what the chosen one did to the file at the right. */
+.modal.filehistory {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 94vw);
+  max-width: none;
+  height: min(640px, 86vh);
+}
+.modal.filehistory h2 {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: var(--fs-base, 14px);
+}
+.fhcount {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+.fhbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.fhleft {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.fhlist {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.fhsubject {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+.fhmeta {
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fhnote {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+}
+.modal.filehistory .modalbtns {
+  flex: none;
+  margin-top: 10px;
+}
+
+/* The reflog: the same two columns as the history of a file, and at the right the files of the commit and the diff of one. */
+.reflognote {
+  flex: none;
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+.reflogleft {
+  width: 380px;
+}
+.reflogright {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reflogfiles {
+  flex: none;
+  max-height: 120px;
+  overflow: auto;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.modal.filehistory .modalbtns button svg {
+  vertical-align: -2px;
+}

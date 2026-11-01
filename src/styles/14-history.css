@@ -1,0 +1,860 @@
+/* --- History ------------------------------------------------------------------ */
+.history {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.history[hidden] {
+  display: none;
+}
+.histbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* A line between the groups of the bar: what is shown (the branches), and the search. */
+.histbar .sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--border);
+}
+.histbar select {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.histbar .daterange {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.histbar input[type="date"] {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs-sm);
+  color-scheme: light dark;
+}
+.commitlist {
+  flex: 1 1 50%;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+}
+.crows {
+  background: var(--bg);
+  flex: 1;
+  overflow: auto;
+  outline: none;
+}
+.chead,
+.crow {
+  display: grid;
+  grid-template-columns: var(--graphw, 60px) minmax(0, 1fr) 160px 150px 96px;
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 12px;
+}
+.crow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  cursor: default;
+}
+.crow.loading {
+  opacity: 0.4;
+}
+.chead {
+  flex: none;
+  height: 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.crow:hover {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+/* The selected commit is red, like the accent: a frame and a tint. When the list does not have the focus (a click
+   elsewhere) the selection stays but quietly. The second commit of a comparison is lighter. */
+.crow.sel {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.crows:focus-within .crow.sel {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.crow.sel.other {
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.crows:focus-within .crow.sel.other {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.graph {
+  display: block;
+  overflow: hidden;
+}
+.cmsg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.subject,
+.cauthor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crow > span,
+.crow > code {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ref {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  color: var(--fg);
+  font-size: var(--fs-xs);
+  line-height: 18px;
+}
+.ref svg {
+  flex: none;
+}
+.ref .rname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Only the current branch has a colour: the lanes of the graph use all the others. */
+.ref-head {
+  border-color: transparent;
+  background: var(--accent-chip);
+  color: #000;
+  font-weight: 600;
+}
+/* Remote branches and tags are told apart by their icon and their line, not by a hue (the lanes of the graph use them all):
+   a dashed line for what is on the server, a solid one for a tag. The text is the full colour and the line a clear one,
+   so they do not fade next to the filled chip of the current branch. */
+.ref-remote,
+.ref-tag {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--fg) 38%, transparent);
+}
+.ref-remote {
+  border-style: dashed;
+}
+.ref-more {
+  padding: 0 6px;
+  background: transparent;
+  color: var(--muted);
+}
+/* The divider between the list of commits and the panel under it: a thin bar with a grip, to drag. */
+.splitter {
+  flex: none;
+  position: relative;
+  height: 9px;
+  margin: -4px 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  cursor: row-resize;
+  touch-action: none;
+}
+.splitter span {
+  width: 36px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.splitter:hover span,
+.splitter:focus-visible span {
+  background: var(--accent);
+}
+.splitter:focus-visible {
+  outline: none;
+}
+.commitdetail {
+  flex: 1 1 50%;
+  min-height: 160px;
+  display: flex;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  overflow: hidden;
+}
+.commitdetail > .diffmsg {
+  flex: 1;
+}
+.dleft {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.commitdetail h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.commitdetail p {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+.nfiles {
+  margin: 6px 14px 2px;
+  font-size: var(--fs-sm);
+}
+.cfiles li {
+  display: block;
+  padding: 0;
+}
+
+/* Table: who (a circle with initials when there is more than one author), when (digits line up), which commit (copy on hover). */
+.cauthor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.aname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.cdate {
+  font-variant-numeric: tabular-nums;
+}
+.chash {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.chash code {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+.copybtn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  cursor: pointer;
+}
+.crow:hover .copybtn,
+.crow.sel .copybtn {
+  opacity: 1;
+}
+.copybtn:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+/* The commit HEAD is on: a coloured node with a halo, so the eye finds it among the lanes. */
+.headhalo {
+  fill: var(--accent);
+  opacity: 0.25;
+}
+/* Search: the arrows are a group, dimmed while there is nothing to go through; the number of commits stands out. */
+.histcount b {
+  color: var(--fg);
+  font-weight: 600;
+}
+/* Nothing selected below the list: what to do, with the keys. */
+.emptystate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.emptyicon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.emptystate b {
+  color: var(--fg);
+}
+.emptystate kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+/* Text for screen readers only. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The panel below the list: the commit in one line, two tabs (the changes, the whole commit). */
+.dpanel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dhead {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px 6px;
+}
+.dhead h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.dsub b {
+  color: var(--fg);
+  font-weight: 600;
+}
+.dsub code {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+.dsub .sep {
+  opacity: 0.5;
+}
+.dsub .avatar {
+  width: 20px;
+  height: 20px;
+}
+.plink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.plink:hover {
+  text-decoration: underline;
+}
+.copybtn.shown {
+  opacity: 1;
+}
+/* The keys that choose a tab, drawn as keys. */
+.dtabs .keys {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.keys kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.dtabs .tabhint {
+  padding-right: 6px;
+  font-size: var(--fs-xs);
+}
+.dbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+/* The title of the list of files, with a line under it: the list starts below. */
+.commitdetail .dleft .nfiles {
+  flex: none;
+  margin: 0;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.commitdetail .dleft .nfiles:has(+ .nfiles) {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.dcommit {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 18px;
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px 16px;
+  align-content: start;
+  overflow: auto;
+}
+.dcommit dt {
+  padding-top: 1px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.dcommit dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dcommit .person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dcommit code {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+.dcommit .body {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  font: inherit;
+}
+/* Where a commit is contained: the chips of the branches, the remote ones and the tags, as many as there are. */
+.dcommit dd.containers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dcommit .plink {
+  margin-right: 10px;
+}
+
+/* Blame: a run of lines from one commit starts with its id, author and date; the colour of the left edge is the commit's. */
+.blamepane .diffbody {
+  padding-top: 0;
+}
+.blamenote {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm);
+}
+.bl {
+  display: grid;
+  grid-template-columns: 250px 52px minmax(0, 1fr);
+  min-height: 20px;
+  line-height: 20px;
+  white-space: pre;
+  border-left: 3px solid transparent;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 20px;
+}
+.bl.first {
+  border-top: 1px solid var(--border);
+}
+.binfo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--fs-sm);
+}
+.binfo .plink {
+  flex: none;
+}
+.bauthor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bdate {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.bl .ln {
+  padding-right: 8px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+}
+.bl code {
+  padding: 0 8px;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+/* The files of the working tree: a tree on the left (only the rows in view are drawn), the text of the file chosen on the right. */
+.filesview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.filesview[hidden] {
+  display: none;
+}
+.ftree {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.ftreehead {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+.ftreehead .search-field {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+.fcount {
+  padding: 0 2px;
+  font-size: var(--fs-xs);
+}
+.flist {
+  background: var(--surface);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+/* The names of the columns: they stay at the top while the list scrolls, over the same columns as the rows. */
+.fcols {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 0 10px 0 46px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.fcol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: default;
+}
+.fcol:hover,
+.fcol.on {
+  color: var(--fg);
+}
+.fcol.name {
+  flex: 1;
+  justify-content: flex-start;
+}
+.fcol.size {
+  width: 64px;
+}
+.fcol.date {
+  width: 130px;
+}
+.frow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  cursor: default;
+}
+.frow:hover {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+.frow.sel {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.flist:focus-visible .frow.sel {
+  outline: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+  outline-offset: -1px;
+}
+.frow > svg {
+  flex: none;
+  color: var(--muted);
+}
+.frow .chev {
+  width: 12px;
+}
+.frow .fname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.frow .fsize,
+.frow .fdate {
+  flex: none;
+  text-align: right;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.frow .fsize {
+  width: 64px;
+}
+.frow .fdate {
+  width: 130px;
+}
+.chdot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chg-fg);
+}
+.fpreview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fpreview .diffmsg {
+  padding: 24px;
+}
+.ftext {
+  background: var(--bg);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 20px;
+}
+.ftext pre {
+  margin: 0;
+  font: inherit;
+}
+.fgutter {
+  flex: none;
+  position: sticky;
+  left: 0;
+  min-width: 44px;
+  padding: 0 10px 0 6px;
+  text-align: right;
+  color: var(--muted);
+  background: var(--bg);
+  user-select: none;
+}
+.fcode {
+  flex: 1;
+  padding: 0 12px;
+  white-space: pre;
+}
+
+/* Lines gained and lost, in the list of files and in the title of a diff. */
+.fstat {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.fstat .add {
+  color: var(--add-fg);
+}
+.fstat .del {
+  color: var(--del-fg);
+}
+.fileitem .fname {
+  flex: 1;
+  min-width: 0;
+}
+/* In a list the numbers are at the end of the row; in the title of a diff they stay by the name. */
+.fileitem .fstat {
+  margin-left: auto;
+}
+.nfiles {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--fs-xs);
+}
+.nfiles .fstat {
+  margin-left: auto;
+  text-transform: none;
+}
+
+/* The header of a commit: a big title, the button that copies the hash, the hash in a box. */
+.dtop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dtop h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.copyhash {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.copyhash:hover {
+  background: color-mix(in srgb, var(--fg) 8%, var(--surface));
+}
+.dsub code.hashchip {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--fg);
+}
+.histbar .tabhint,
+.histcount {
+  white-space: nowrap;
+}
+
+/* The title of a file in the Filesystem: its name, its facts as pills, and the two actions at the right. */
+.filetitle {
+  align-items: center;
+}
+.fileicon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.filetitle b {
+  font-family: var(--mono);
+}
+.chip {
+  padding: 1px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.titleactions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
+.iconbtn:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
