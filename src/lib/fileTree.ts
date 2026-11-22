@@ -94,6 +94,19 @@ export function fileMarks(entries: readonly StatusEntry[]): Map<string, string> 
   return marks;
 }
 
+/** What the status letter of a file of a commit is called in its tree: a copy is a new file, a change of type a change. */
+const COMMIT_LETTER: Record<string, string> = { A: "A", M: "M", R: "R", C: "A", T: "M" };
+
+/** The marks of the tree of a commit: the files it changed. The ones it deleted are not in the tree, so they get none. */
+export function commitMarks(files: readonly { path: string; status: string }[]): Map<string, string> {
+  const marks = new Map<string, string>();
+  for (const f of files) {
+    const letter = COMMIT_LETTER[f.status];
+    if (letter) marks.set(f.path, letter);
+  }
+  return marks;
+}
+
 /** The folders that hold a file with a mark: they get a dot, open or not. */
 export function foldersWithMarks(marks: ReadonlyMap<string, string>): Set<string> {
   const out = new Set<string>();

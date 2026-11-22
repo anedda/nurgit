@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { diffWhitespace } from "../settings";
 import type { FileDiff } from "./diff";
+import type { FileContent, RepoFile } from "./files";
 
 export type Scope = "current" | "all";
 export type RefKind = "head" | "branch" | "remote" | "tag" | "stash" | "other";
@@ -109,6 +110,16 @@ export interface Containing {
   tags: string[];
   /** How many names were left out of the lists. */
   more: number;
+}
+
+/** Every file of a commit as Git has it (a folder that is a repository of its own ends in `/`); the date is always `null`. */
+export function commitFiles(repo: string, oid: string): Promise<RepoFile[]> {
+  return invoke<RepoFile[]>("commit_files", { repo, oid });
+}
+
+/** The text of one file of a commit. */
+export function commitFile(repo: string, oid: string, path: string): Promise<FileContent> {
+  return invoke<FileContent>("commit_file", { repo, oid, path });
 }
 
 export function commitContaining(repo: string, oid: string): Promise<Containing> {

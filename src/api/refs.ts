@@ -68,6 +68,11 @@ export function branchRename(repo: string, oldName: string, newName: string): Pr
   return invoke("branch_rename", { repo, old: oldName, new: newName });
 }
 
+/** The branch follows the remote branch `upstream` (`origin/main`); with `null` it stops following one. */
+export function branchSetUpstream(repo: string, name: string, upstream: string | null): Promise<void> {
+  return invoke("branch_set_upstream", { repo, name, upstream });
+}
+
 /** Without `force`, a branch with commits that are on no other branch is refused (`err.branch.notMerged`). */
 export function branchDelete(repo: string, name: string, force: boolean): Promise<void> {
   return invoke("branch_delete", { repo, name, force });

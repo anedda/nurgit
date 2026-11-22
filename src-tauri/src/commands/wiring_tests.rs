@@ -198,6 +198,30 @@ fn the_history_is_read_once_and_served_by_windows() {
     ))
     .is_ok());
     assert!(run(history::reflog(root(&repo), app.state())).is_ok());
+    // The files of a commit and the text of one.
+    let files = run(history::commit_files(
+        root(&repo),
+        rows[2].oid.clone(),
+        app.state(),
+    ))
+    .unwrap();
+    assert!(!files.is_empty());
+    let text = run(history::commit_file(
+        root(&repo),
+        rows[2].oid.clone(),
+        files[0].path.clone(),
+        app.state(),
+    ))
+    .unwrap();
+    assert!(matches!(text, nurgit_git::FileContent::Text { .. }));
+    assert_eq!(
+        code(run(history::commit_files(
+            root(&repo),
+            "HEAD".into(),
+            app.state()
+        ))),
+        "err.history.badId"
+    );
     // The branches that have a commit: `main` has all three.
     let containing = run(history::commit_containing(
         root(&repo),
@@ -247,6 +271,25 @@ fn branches_tags_and_stashes() {
         app.state(),
     ))
     .unwrap();
+    // The upstream: nothing to follow here (no remote), and nothing to stop.
+    assert_eq!(
+        code(run(refs::branch_set_upstream(
+            r.clone(),
+            "topic2".into(),
+            Some("origin/main".into()),
+            app.state()
+        ))),
+        "err.upstream.notRemote"
+    );
+    assert_eq!(
+        code(run(refs::branch_set_upstream(
+            r.clone(),
+            "topic2".into(),
+            None,
+            app.state()
+        ))),
+        "err.upstream.none"
+    );
     run(refs::branch_switch(r.clone(), "topic2".into(), app.state())).unwrap();
     assert_eq!(
         run(refs::refs_list(r.clone(), app.state()))

@@ -171,8 +171,13 @@ fn read_limited(repo: &Path, rel: &str, max_bytes: u64) -> Result<FileContent, G
         code: None,
         stderr: format!("{rel}: {e}"),
     })?;
+    Ok(content_of(&bytes))
+}
+
+/// What the preview shows of these bytes: the text with its encoding and line ends, or "binary".
+pub(crate) fn content_of(bytes: &[u8]) -> FileContent {
     let size = bytes.len() as u64;
-    Ok(match decode(&bytes) {
+    match decode(bytes) {
         Some(file) => FileContent::Text {
             text: file.text,
             bytes: size,
@@ -180,7 +185,7 @@ fn read_limited(repo: &Path, rel: &str, max_bytes: u64) -> Result<FileContent, G
             eol: file.eol,
         },
         None => FileContent::Binary { bytes: size },
-    })
+    }
 }
 
 /// The text of a file of the working tree, for the preview (at most `MAX_PREVIEW_BYTES`).

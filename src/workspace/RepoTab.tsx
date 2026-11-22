@@ -86,7 +86,7 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
 
   const b = status?.branch;
   const branch: BranchState | null = b
-    ? { name: b.head, detached: b.detached, ahead: b.ahead, behind: b.behind, shortOid: b.oid ? b.oid.slice(0, 7) : null }
+    ? { name: b.head, detached: b.detached, ahead: b.ahead, behind: b.behind, shortOid: b.oid ? b.oid.slice(0, 7) : null, upstream: b.upstream }
     : null;
 
   // The menus ask the tab in front what it can do. Fetch, pull and push follow the toolbar: a remote, and none running.
@@ -227,7 +227,7 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
               />
             </div>
             <FilesView repo={repo.root} status={status} visible={active && !analysis && view === "files"} onMenu={(p, x, y, folder, mark) => menus.fileMenu(p, x, y, undefined, { folder, untracked: mark === "?", gone: mark === "D" })} />
-            <HistoryView repo={repo.root} period={period} focus={focus} refreshKey={historyKey(status, refs, tick)} visible={active && !analysis && view === "history"} onCommitMenu={menus.commitMenu} onRangeMenu={menus.rangeMenu} onFileMenu={(p, oid, x, y, deleted) => menus.fileMenu(p, x, y, { oid }, { deleted })} />
+            <HistoryView repo={repo.root} period={period} focus={focus} refreshKey={historyKey(status, refs, tick)} visible={active && !analysis && view === "history"} onCommitMenu={menus.commitMenu} onRangeMenu={menus.rangeMenu} onFileMenu={(p, oid, x, y, deleted) => menus.fileMenu(p, x, y, { oid }, { deleted })} onTreeMenu={menus.commitTreeMenu} />
           </div>
         </div>
         </div>

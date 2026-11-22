@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StatusEntry } from "../api";
-import { ancestorsOf, buildTree, fileMarks, filterPaths, flattenTree, foldersWithMarks, formatBytes, windowOf } from "./fileTree";
+import { ancestorsOf, buildTree, commitMarks, fileMarks, filterPaths, flattenTree, foldersWithMarks, formatBytes, windowOf } from "./fileTree";
 
 const paths = ["README.md", "src/main.rs", "src/deep/er/lib.rs", "docs/a.md", "Docs/b.md", "src/Zeta.rs", "zz.txt"];
 const names = (rows: ReturnType<typeof flattenTree>) => rows.map((r) => `${"  ".repeat(r.depth)}${r.name}${r.kind === "folder" ? "/" : ""}`);
@@ -113,5 +113,23 @@ describe("formatBytes", () => {
     expect(formatBytes(3500)).toBe("3.4 KB");
     expect(formatBytes(120 * 1024)).toBe("120 KB");
     expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
+  });
+});
+
+describe("commitMarks", () => {
+  it("marks what a commit added, changed or renamed, and leaves out what it deleted", () => {
+    const marks = commitMarks([
+      { path: "a.txt", status: "A" },
+      { path: "b.txt", status: "M" },
+      { path: "c.txt", status: "R" },
+      { path: "d.txt", status: "C" },
+      { path: "e.txt", status: "T" },
+      { path: "gone.txt", status: "D" },
+    ]);
+    expect(Object.fromEntries(marks)).toEqual({ "a.txt": "A", "b.txt": "M", "c.txt": "R", "d.txt": "A", "e.txt": "M" });
+  });
+
+  it("ignores a status it does not know", () => {
+    expect(commitMarks([{ path: "x", status: "?" }]).size).toBe(0);
   });
 });

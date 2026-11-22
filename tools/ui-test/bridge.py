@@ -217,6 +217,16 @@ window.__TAURI_INTERNALS__ = {
       case 'compare_file_diff': return F.commitDiffs[Object.keys(F.commitDiffs)[0]];
       case 'commit_file_diff': return F.commitDiffs[args.oid + ':' + args.path] || { kind: 'binary' };
       case 'repo_files': return (window.__files ||= JSON.parse(JSON.stringify(F.files)));
+      case 'commit_files': {
+        // The tree of a commit: the files of the fixture, without date; a test can give another tree to a commit.
+        window.__treeCalls = (window.__treeCalls || 0) + 1;
+        return ((window.__trees || {})[args.oid]) || F.files.filter((f) => f.path !== 'notes.txt').map((f) => ({ path: f.path, size: f.size, modified: null }));
+      }
+      case 'commit_file': {
+        window.__commitFileCalls = (window.__commitFileCalls || 0) + 1;
+        const own = (window.__commitFiles || {})[args.oid + ':' + args.path];
+        return own || F.fileContents[args.path] || { kind: 'missing' };
+      }
       case 'repo_file': {
         window.__fileCalls = (window.__fileCalls || 0) + 1;
         return F.fileContents[args.path] || { kind: 'missing' };
@@ -285,6 +295,11 @@ window.__TAURI_INTERNALS__ = {
       case 'remote_pull': {
         if (window.__diverged && args.mode === 'fastForwardOnly') throw { code: 'err.pull.diverged', params: { detail: 'main' } };
         return window.__outcome || 'done';
+      }
+      case 'branch_set_upstream': {
+        const b = (window.__refs ||= JSON.parse(JSON.stringify(F.refs))).branches.find((x) => x.name === args.name);
+        if (b) { b.upstream = args.upstream; b.gone = false; }
+        return null;
       }
       case 'remote_push': case 'remote_push_tag': case 'remote_delete_branch': case 'remote_delete_tag': case 'askpass_answer': return null;
       case 'operation_state': return window.__op || null;

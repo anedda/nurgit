@@ -21,7 +21,7 @@ export function useMenus(core: Core, dialogs: Dialogs, a: Actions) {
   const t = useT();
   const { repo, run, refs, remotes, setError, setInfo } = core;
   const { setConfirm, setMenu, setChoice, setFileHistory } = dialogs;
-  const { askSquash, pickMany, askNewBranch, askNewTag, askAddRemote, askRename, askMerge, askRebase, askRebaseInteractive, askForcePush, askPushTag, deleteBranch, askReset, askDeleteRemoteBranch, askDeleteRemoteTag, askSetRemoteUrl, askRenameRemote, askRemoveRemote, defaultRemote, afterOutcome, goTo } = a;
+  const { askSquash, pickMany, askNewBranch, askNewTag, askAddRemote, askRename, askMerge, askRebase, askRebaseInteractive, askForcePush, askPushTag, askSetUpstream, unsetUpstream, deleteBranch, askReset, askDeleteRemoteBranch, askDeleteRemoteTag, askSetRemoteUrl, askRenameRemote, askRemoveRemote, defaultRemote, afterOutcome, goTo } = a;
 
   /** Puts a text on the clipboard and says so. */
   const copy = (text: string) => void copyText(text).then((ok) => ok && setInfo(t("menu.copied")));
@@ -54,10 +54,15 @@ export function useMenus(core: Core, dialogs: Dialogs, a: Actions) {
     let items: MenuItem[] = [];
     if (section === "branches") {
       const isCurrent = refs?.head === id;
+      const br = refs?.branches.find((b) => b.name === id);
       items = [
         { label: t("menu.switch"), disabled: isCurrent, hint: t("hint.current"), onClick: () => switchTo(id) },
         { label: t("menu.rename"), onClick: () => askRename(id) },
         { label: t("menu.copyName"), onClick: () => copy(id) },
+        // What the branch follows (an entry that only says it), and the two ways to change it.
+        { label: br?.upstream ? t("menu.upstreamInfo", { name: br.gone ? `${br.upstream} (${t("sb.gone")})` : br.upstream }) : t("menu.noUpstream"), separator: true, disabled: true, onClick: () => {} },
+        { label: t("menu.setUpstream"), disabled: (refs?.remotes ?? []).length === 0, hint: t("hint.noRemoteBranches"), onClick: () => askSetUpstream(id) },
+        { label: t("menu.unsetUpstream"), disabled: !br?.upstream, hint: t("hint.noUpstream"), onClick: () => unsetUpstream(id) },
         { label: t("menu.mergeInto"), separator: true, disabled: isCurrent || !refs?.head, hint: isCurrent ? t("hint.current") : t("hint.detached"), onClick: () => askMerge(id) },
         { label: t("menu.rebaseOnto"), disabled: isCurrent || !refs?.head, hint: isCurrent ? t("hint.current") : t("hint.detached"), onClick: () => askRebase(id) },
         { label: t("menu.rebaseInteractiveOnto"), disabled: isCurrent || !refs?.head, hint: isCurrent ? t("hint.current") : t("hint.detached"), onClick: () => askRebaseInteractive(id) },
@@ -315,5 +320,20 @@ export function useMenus(core: Core, dialogs: Dialogs, a: Actions) {
     setMenu({ x, y, items });
   };
 
-  return { sidebarActivate, sidebarEmptyAction, sidebarMenu, sidebarFolderMenu, branchMenu, pushMenu, commitMenu, rangeMenu, fileMenu, openTerminalAt, openEditorAt, askFileHistory };
+  /** A file or a folder in the tree of a commit (the Files tab): what can be done with a file as it was then. */
+  const commitTreeMenu = (path: string, oid: string, x: number, y: number, folder: boolean) => {
+    if (!repo) return;
+    const items: MenuItem[] = [
+      ...(folder
+        ? []
+        : [
+            { label: t("menu.fileHistory"), onClick: () => askFileHistory(path) },
+            { label: t("menu.restoreVersion"), onClick: () => askRestore(oid, path) },
+          ]),
+      { label: t("menu.copyPath"), separator: !folder, onClick: () => copy(displayPath(path)) },
+    ];
+    setMenu({ x, y, items });
+  };
+
+  return { sidebarActivate, sidebarEmptyAction, sidebarMenu, sidebarFolderMenu, branchMenu, pushMenu, commitMenu, rangeMenu, fileMenu, commitTreeMenu, openTerminalAt, openEditorAt, askFileHistory };
 }

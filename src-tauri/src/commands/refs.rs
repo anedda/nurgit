@@ -82,6 +82,20 @@ pub async fn branch_rename(
     .await
 }
 
+/// Makes a branch follow a remote branch (`origin/main`), or stop following one when `upstream` is `None`.
+#[tauri::command]
+pub async fn branch_set_upstream(
+    repo: String,
+    name: String,
+    upstream: Option<String>,
+    programs: State<'_, ProgramsState>,
+) -> Result<(), CodedError> {
+    git(programs.git(), move |program| {
+        nurgit_git::set_upstream(program, &PathBuf::from(repo), &name, upstream.as_deref())
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn branch_delete(
     repo: String,

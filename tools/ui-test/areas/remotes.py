@@ -30,8 +30,18 @@ def run(env):
         _assert_equal(last_call("remote_fetch")["remote"], None),
         expect(page.locator(".banner.info")).to_have_text("Fetched from the remotes."),
     ))
+    # The branch follows nothing and the server has one of that name: the pull asks to follow it first.
     page.locator(".toolbar .tool", has_text="Pull").click()
+    check("pull: a branch that follows nothing offers to follow the branch of the same name on the server", lambda: (
+        expect(page.get_by_role("dialog")).to_contain_text("“main” follows no remote branch"),
+        expect(page.locator(".choiceopt b")).to_have_text(["origin/main"]),
+        _assert_equal(calls(page, "remote_pull"), 0),
+    ))
+    page.locator(".choiceopt").first.click()
     page.wait_for_function("() => window.__calls.some(x => x[0] === 'remote_pull')")
+    check("pull: it follows it first, and then pulls", lambda: (
+        _assert_equal(last_call("branch_set_upstream"), {"repo": fixture["repo"]["root"], "name": "main", "upstream": "origin/main"}),
+    ))
     page.locator(".toolbar .tool", has_text="Push").first.click()
     page.wait_for_function("() => window.__calls.some(x => x[0] === 'remote_push')")
     check("pull and push are sent for the open repository, push without force", lambda: (
@@ -179,6 +189,46 @@ def run(env):
     check("tag: the tag goes to the remote that was chosen, and the bar says so", lambda: (
         _assert_equal(last_call("remote_push_tag"), {"repo": fixture["repo"]["root"], "remote": "backup", "name": "v0.1.0"}),
         expect(page.locator(".banner.info")).to_contain_text("Tag v0.1.0 pushed to backup."),
+    ))
+    # The upstream of a branch: shown, taken away, and a push that has to ask where to (two remotes).
+    branches = page.locator(".sbsec", has=page.locator("h3", has_text="Branches"))
+    check("upstream: the sidebar says what a branch follows", lambda: expect(branches.locator("li.cur")).to_have_attribute("title", "main → origin/main"))
+    branches.locator("li.cur .sbitem").click(button="right")
+    check("upstream: the menu of the branch says what it follows and offers to change or stop it", lambda: (
+        expect(page.locator(".ctxmenu").get_by_role("menuitem", name="Follows origin/main")).to_be_disabled(),
+        expect(page.locator(".ctxmenu").get_by_role("menuitem", name="Follow a remote branch…")).to_be_enabled(),
+        expect(page.locator(".ctxmenu").get_by_role("menuitem", name="Stop following the remote branch")).to_be_enabled(),
+    ))
+    page.locator(".ctxmenu").get_by_role("menuitem", name="Stop following the remote branch").click()
+    page.wait_for_function("() => window.__refs.branches.find((b) => b.current).upstream === null")
+    check("upstream: stopping sends no upstream and says so", lambda: (
+        _assert_equal(last_call("branch_set_upstream")["upstream"], None),
+        expect(page.locator(".banner.info")).to_contain_text("follows no remote branch any more"),
+    ))
+    pushes = calls(page, "remote_push")
+    page.locator(".toolbar .tool", has_text="Push").first.click()
+    check("push: a branch that follows nothing, with several remotes, asks where to", lambda: (
+        expect(page.get_by_role("dialog")).to_contain_text("To which remote should “main” be pushed?"),
+        expect(page.locator(".choiceopt b")).to_have_text(["origin", "backup"]),
+        _assert_equal(calls(page, "remote_push"), pushes),
+    ))
+    page.locator(".choiceopt", has=page.locator("b", has_text="backup")).click()
+    page.wait_for_function("(n) => window.__calls.filter(x => x[0] === 'remote_push').length === n + 1", arg=pushes)
+    check("push: it goes to the remote that was chosen, without force", lambda: (
+        _assert_equal(last_call("remote_push")["remote"], "backup"),
+        _assert_equal(last_call("remote_push")["force"], False),
+    ))
+    branches.locator("li.cur .sbitem").click(button="right")
+    page.locator(".ctxmenu").get_by_role("menuitem", name="Follow a remote branch…").click()
+    check("upstream: the question lists the remote branches", lambda: (
+        expect(page.get_by_role("dialog")).to_contain_text("Which remote branch should “main” follow?"),
+        expect(page.locator(".choiceopt b")).to_have_text(["origin/main"]),
+    ))
+    page.locator(".choiceopt").first.click()
+    page.wait_for_function("() => window.__refs.branches.find((b) => b.current).upstream === 'origin/main'")
+    check("upstream: the one chosen is sent and said", lambda: (
+        _assert_equal(last_call("branch_set_upstream")["upstream"], "origin/main"),
+        expect(page.locator(".banner.info")).to_contain_text("now follows origin/main"),
     ))
     page.evaluate("() => { window.__remotes = window.__remotes.filter((r) => r.name !== 'backup'); }")
     page.keyboard.press("F5")

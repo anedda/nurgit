@@ -15,9 +15,9 @@ import types
 
 from playwright.sync_api import expect, sync_playwright
 
-from areas import analysis, blame, branches, commit_menu, compare, files, gitactivity, history, menus, merge, remotes, repo, sidebar, staging, start, tabs
+from areas import analysis, blame, branches, commit_files, commit_menu, compare, files, gitactivity, history, menus, merge, remotes, repo, sidebar, staging, start, tabs
 
-AREAS = {name: module for name, module in [("staging", staging), ("history", history), ("blame", blame), ("sidebar", sidebar), ("menus", menus), ("branches", branches), ("analysis", analysis), ("repo", repo), ("compare", compare), ("commit_menu", commit_menu), ("remotes", remotes), ("gitactivity", gitactivity), ("merge", merge), ("files", files), ("start", start), ("tabs", tabs)]}
+AREAS = {name: module for name, module in [("staging", staging), ("history", history), ("blame", blame), ("sidebar", sidebar), ("menus", menus), ("branches", branches), ("analysis", analysis), ("repo", repo), ("compare", compare), ("commit_menu", commit_menu), ("commit_files", commit_files), ("remotes", remotes), ("gitactivity", gitactivity), ("merge", merge), ("files", files), ("start", start), ("tabs", tabs)]}
 from bridge import BRIDGE
 from support import _assert_equal, assert_true, calls, check, failures  # noqa: F401
 

@@ -1,4 +1,4 @@
-import { BlameIcon, ChangesIcon, CommitIcon, CopyIcon } from "../components/Icons";
+import { BlameIcon, ChangesIcon, CommitIcon, CopyIcon, FolderIcon } from "../components/Icons";
 import FileStat, { totalOf } from "../components/FileStat";
 import { type CommitDetail, type CommitFile, type RefLabel } from "../api";
 import { useT } from "../i18n/context";
@@ -7,15 +7,18 @@ import { moveByArrows } from "../lib/fileKeys";
 import { displayPath } from "../lib/pathText";
 import { shortcut } from "../lib/shortcuts";
 import BlameView, { type BlameState } from "./BlameView";
+import CommitFiles from "./CommitFiles";
 import DiffPane, { type DiffState } from "./DiffPane";
+import { type BrowserState } from "./FilesBrowser";
 import { RefList } from "./RefChips";
 import { type ContainingState } from "./useCommitContaining";
 
-export type DetailTab = "changes" | "commit" | "blame";
+export type DetailTab = "changes" | "commit" | "blame" | "files";
 
 const STATUS_CLASS: Record<string, string> = { A: "A", M: "M", D: "D", R: "R", C: "R", T: "M" };
 
 interface Props {
+  repo: string;
   detail: CommitDetail;
   date: Intl.DateTimeFormat;
   tab: DetailTab;
@@ -33,10 +36,14 @@ interface Props {
   blameState: BlameState;
   /** The branches and tags that have this commit, for the Commit tab. */
   containing: ContainingState;
+  /** The tree of the Files tab as the user left it: it stays when another commit is chosen. */
+  filesState: BrowserState;
+  /** The menu of a file or a folder of the tree of the commit. */
+  onTreeMenu?: (path: string, oid: string, x: number, y: number, folder: boolean) => void;
 }
 
 /** What a commit is: its head (message, author, parents), the tabs, and the Commit, Changes or Blame body. */
-export default function CommitDetailPanel({ detail, date, tab: dtab, onTab, copied, onCopy, onGoTo, file, onFile, onFileMenu, diff, blameState, containing }: Props) {
+export default function CommitDetailPanel({ repo, detail, date, tab: dtab, onTab, copied, onCopy, onGoTo, file, onFile, onFileMenu, diff, blameState, containing, filesState, onTreeMenu }: Props) {
   const t = useT();
   /** The files of the commit: the same column in the Changes tab and in the Blame tab. */
   const filesColumn = (
@@ -137,9 +144,13 @@ export default function CommitDetailPanel({ detail, date, tab: dtab, onTab, copi
           <BlameIcon />
           {t("hist.tabBlame")}
         </button>
+        <button type="button" role="tab" aria-selected={dtab === "files"} className={dtab === "files" ? "active" : undefined} onClick={() => onTab("files")}>
+          <FolderIcon />
+          {t("hist.tabFiles")}
+        </button>
         <span className="grow" />
         <span className="tabhint keys" title={t("hist.tabKeys")}>
-          {["1", "2", "3"].map((k) => (
+          {["1", "2", "3", "4"].map((k) => (
             <kbd key={k}>{shortcut(k).replace("+", " ")}</kbd>
           ))}
         </span>
@@ -149,6 +160,8 @@ export default function CommitDetailPanel({ detail, date, tab: dtab, onTab, copi
           {filesColumn}
           <DiffPane state={diff} status={file?.status} sides={{ before: detail.parents[0]?.slice(0, 7) ?? "—", after: detail.oid.slice(0, 7) }} />
         </div>
+      ) : dtab === "files" ? (
+        <CommitFiles repo={repo} oid={detail.oid} files={detail.files} visible state={filesState} onMenu={(path, oid, x, y, folder) => onTreeMenu?.(path, oid, x, y, folder)} />
       ) : dtab === "blame" ? (
         <div className="dbody">
           {filesColumn}

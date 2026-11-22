@@ -17,7 +17,8 @@ export function buildSections(refs: RefList | null, t: Translate, remotes: Remot
         label: br.name,
         current: br.current,
         badge: br.gone ? "×" : br.ahead || br.behind ? `${br.ahead ? `↑${br.ahead}` : ""}${br.behind ? `↓${br.behind}` : ""}` : undefined,
-        title: br.gone ? `${br.name} — ${t("sb.gone")}` : br.ahead || br.behind ? `${br.name} — ${t("sb.track", { ahead: br.ahead, behind: br.behind })}` : br.name,
+        // The name of the branch, what it follows, and how far it is from it.
+        title: ((follows) => (br.gone ? `${follows} — ${t("sb.gone")}` : br.ahead || br.behind ? `${follows} — ${t("sb.track", { ahead: br.ahead, behind: br.behind })}` : follows))(br.upstream ? `${br.name} → ${br.upstream}` : br.name),
       })),
     },
     {

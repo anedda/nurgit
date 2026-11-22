@@ -32,6 +32,7 @@ pub(crate) mod analysis;
 pub(crate) mod blame;
 pub(crate) mod coded;
 pub(crate) mod commit;
+pub(crate) mod commit_tree;
 pub(crate) mod compare;
 pub(crate) mod conflict;
 pub(crate) mod contains;
@@ -73,6 +74,7 @@ pub use analysis::{
 pub use blame::{blame, Blame, BlameCommit, BlameLine, MAX_BLAME_LINES};
 pub use coded::{Coded, CodedError};
 pub use commit::{commit, last_commit_message, CommitResult};
+pub use commit_tree::{commit_file, commit_files};
 pub use compare::{compare_commits, compare_file_diff, compare_file_diff_with, Comparison};
 pub use conflict::{
     read_conflict, resolve_conflict, resolve_whole, Choice, ConflictFile, Resolution, Segment,
@@ -116,7 +118,7 @@ pub use refs::{
 };
 pub use remote::{
     add_remote, delete_remote_branch, delete_remote_tag, fetch, list_remotes, pull, push, push_tag,
-    remove_remote, rename_remote, set_remote_url, Net, Remote,
+    remove_remote, rename_remote, set_remote_url, set_upstream, Net, Remote,
 };
 pub use repo::{open_repository, RepoInfo};
 pub use runner::{

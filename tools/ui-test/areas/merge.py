@@ -202,6 +202,11 @@ def run(env):
     ))
     page.evaluate("() => { window.__plan = null; }")
 
+    # The branch follows `origin/main`: the pull goes straight to git (one that follows nothing is asked first).
+    refreshed = calls(page, "refs_list")
+    page.evaluate("() => { window.__refs.branches.forEach((b) => { if (b.current) b.upstream = 'origin/main'; }); }")
+    page.keyboard.press("F5")
+    page.wait_for_function("(n) => window.__calls.filter(x => x[0] === 'refs_list').length > n", arg=refreshed)
     page.evaluate("() => { window.__diverged = true; }")
     page.locator(".toolbar .tool", has_text="Pull").click()
     page.wait_for_selector("[role=dialog]")

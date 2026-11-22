@@ -583,6 +583,14 @@
   width: 100%;
   min-width: 0;
 }
+.fonly {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
 .fcount {
   padding: 0 2px;
   font-size: var(--fs-xs);

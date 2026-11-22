@@ -6,6 +6,7 @@ import { ROW, graphWidth, moveSelection } from "../lib/graph";
 import { copyText } from "../lib/clipboard";
 import ComparePanel from "./ComparePanel";
 import CommitDetailPanel, { type DetailTab } from "./CommitDetailPanel";
+import { useBrowserState } from "./FilesBrowser";
 import CommitListRow from "./CommitListRow";
 import { useCommitContaining } from "./useCommitContaining";
 import HistoryBar, { dayStart, useSearchFields } from "./HistoryBar";
@@ -24,6 +25,7 @@ export default function HistoryView({
   onCommitMenu,
   onRangeMenu,
   onFileMenu,
+  onTreeMenu,
 }: {
   repo: string;
   /** A month to show (`2026-09`), asked from outside (the analysis): the dates are filled in and the first commit of it is selected. */
@@ -38,6 +40,8 @@ export default function HistoryView({
   onRangeMenu?: (rows: CommitRow[], x: number, y: number) => void;
   /** The menu of a file of the selected commit. */
   onFileMenu?: (path: string, oid: string, x: number, y: number, deleted: boolean) => void;
+  /** The menu of a file or a folder in the tree of the selected commit (the Files tab). */
+  onTreeMenu?: (path: string, oid: string, x: number, y: number, folder: boolean) => void;
 }) {
   const t = useT();
   const lang = useLanguage();
@@ -47,6 +51,8 @@ export default function HistoryView({
   const [copied, setCopied] = useState<string | null>(null);
   /** The tab of the panel below the list; it stays when another commit is chosen. */
   const [dtab, setDtab] = useState<DetailTab>("commit");
+  /** The folders opened and the file chosen in the Files tab: they stay when another commit is chosen. */
+  const filesState = useBrowserState();
   const rootRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   // The height the user gave to the list of commits; null: half of the view.
@@ -61,7 +67,7 @@ export default function HistoryView({
     [lang],
   );
 
-  // Ctrl+1, Ctrl+2 and Ctrl+3 choose the tab of the panel, while the history is shown.
+  // Ctrl+1 to Ctrl+4 choose the tab of the panel, while the history is shown.
   useEffect(() => {
     if (!visible || !detail) return;
     const onKey = (e: KeyboardEvent) => {
@@ -69,6 +75,7 @@ export default function HistoryView({
       if (e.key === "1") setDtab("commit");
       else if (e.key === "2") setDtab("changes");
       else if (e.key === "3") setDtab("blame");
+      else if (e.key === "4") setDtab("files");
       else return;
       e.preventDefault();
     };
@@ -253,6 +260,7 @@ export default function HistoryView({
           <ComparePanel repo={repo} a={{ oid: selected.oid, subject: detail.message.split("\n")[0] }} b={other} onClose={list.closeComparison} />
         ) : detail ? (
           <CommitDetailPanel
+            repo={repo}
             detail={detail}
             date={date}
             tab={dtab}
@@ -266,6 +274,8 @@ export default function HistoryView({
             diff={diff}
             blameState={blameState}
             containing={containing}
+            filesState={filesState}
+            onTreeMenu={onTreeMenu}
           />
         ) : (
           <div className="diffmsg emptystate">

@@ -187,17 +187,23 @@ mod tests {
 
     #[test]
     fn a_program_of_the_repository_is_not_opened_without_the_ok_of_the_user() {
+        // A program of the system the test runs on: the extensions are not the same on every one.
+        let name = if cfg!(windows) {
+            "setup.exe"
+        } else if cfg!(target_os = "macos") {
+            "setup.command"
+        } else {
+            "setup.desktop"
+        };
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("setup.desktop"), "[Desktop Entry]\n").unwrap();
+        std::fs::write(dir.path().join(name), "[Desktop Entry]\n").unwrap();
         let root = dir.path().display().to_string();
         let e =
-            tauri::async_runtime::block_on(open_path(root.clone(), "setup.desktop".into(), None))
-                .unwrap_err();
+            tauri::async_runtime::block_on(open_path(root.clone(), name.into(), None)).unwrap_err();
         assert_eq!(e.code, "err.open.program");
-        assert_eq!(e.params["name"], "setup.desktop");
+        assert_eq!(e.params["name"], name);
         let e =
-            tauri::async_runtime::block_on(open_path(root, "setup.desktop".into(), Some(false)))
-                .unwrap_err();
+            tauri::async_runtime::block_on(open_path(root, name.into(), Some(false))).unwrap_err();
         assert_eq!(e.code, "err.open.program", "a no is a no");
     }
 

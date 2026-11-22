@@ -85,7 +85,7 @@ def run(env):
     page.keyboard.press("Control+3")
     check("blame: Ctrl+3 shows the tab", lambda: (
         expect(page.locator(".dtabs button.active")).to_contain_text("Blame"),
-        expect(page.locator(".dtabs .keys kbd")).to_have_text(["Ctrl 1", "Ctrl 2", "Ctrl 3"]),
+        expect(page.locator(".dtabs .keys kbd")).to_have_text(["Ctrl 1", "Ctrl 2", "Ctrl 3", "Ctrl 4"]),
     ))
     # The divider between the list and the panel.
     split = page.locator(".splitter")

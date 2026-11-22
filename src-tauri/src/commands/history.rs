@@ -104,6 +104,33 @@ pub async fn commit_detail(
     .await
 }
 
+/// The files of a commit, as Git has them (for browsing the commit).
+#[tauri::command]
+pub async fn commit_files(
+    repo: String,
+    oid: String,
+    programs: State<'_, ProgramsState>,
+) -> Result<Vec<nurgit_git::FileEntry>, CodedError> {
+    git(programs.git(), move |program| {
+        nurgit_git::commit_files(program, &PathBuf::from(repo), &oid)
+    })
+    .await
+}
+
+/// The text of one file of a commit.
+#[tauri::command]
+pub async fn commit_file(
+    repo: String,
+    oid: String,
+    path: String,
+    programs: State<'_, ProgramsState>,
+) -> Result<nurgit_git::FileContent, CodedError> {
+    git(programs.git(), move |program| {
+        nurgit_git::commit_file(program, &PathBuf::from(repo), &oid, &path)
+    })
+    .await
+}
+
 /// The branches and tags that have a commit in their history.
 #[tauri::command]
 pub async fn commit_containing(

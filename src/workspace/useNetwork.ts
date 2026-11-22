@@ -1,4 +1,4 @@
-import { type Outcome, type PullMode, remoteAdd, remoteDeleteBranch, remoteDeleteTag, remoteFetch, remotePull, remotePush, remotePushTag, remoteRemove, remoteRename, remoteSetUrl } from "../api";
+import { branchSetUpstream, type Outcome, type PullMode, remoteAdd, remoteDeleteBranch, remoteDeleteTag, remoteFetch, remotePull, remotePush, remotePushTag, remoteRemove, remoteRename, remoteSetUrl } from "../api";
 import { useState } from "react";
 import { useT } from "../i18n/context";
 import { codeOf } from "../lib/errors";
@@ -24,8 +24,35 @@ export function useNetwork(core: Core, dialogs: Dialogs, afterOutcome: (outcome:
       .finally(() => setNetBusy(false));
   };
 
+  /** One card for each remote, the usual one first: where a push or a tag goes is always the user's choice. */
+  const remoteChoices = (pick: (remote: string) => void) =>
+    [...remotes]
+      .sort((a, b) => Number(b.name === defaultRemote?.name) - Number(a.name === defaultRemote?.name))
+      .map((r) => ({ label: r.name, icon: "remote" as const, description: r.url, mono: true, onClick: () => (setChoice(null), pick(r.name)) }));
+  const currentBranch = refs?.branches.find((b) => b.current);
+
   const doFetch = () => repo && network(() => remoteFetch(repo.root, null), t("net.fetched"));
   const doPull = () => {
+    if (!repo) return;
+    // A branch that follows nothing: if the server has one of the same name, offer to follow it, and then pull.
+    if (currentBranch && !currentBranch.upstream) {
+      const same = (refs?.remotes ?? []).filter((r) => r.name === `${r.remote}/${currentBranch.name}`);
+      if (same.length > 0) {
+        setChoice({
+          message: t("dlg.pullLink", { branch: currentBranch.name }),
+          choices: same.map((r) => ({
+            label: r.name,
+            icon: "remote" as const,
+            description: t("dlg.pullLinkHint"),
+            onClick: () => (setChoice(null), void run(() => branchSetUpstream(repo.root, currentBranch.name, r.name)).then((ok) => ok && pullNow())),
+          })),
+        });
+        return;
+      }
+    }
+    pullNow();
+  };
+  const pullNow = () => {
     if (!repo) return;
     const pull = (mode: PullMode) => async () => afterOutcome(await remotePull(repo.root, mode), t("net.pulled"));
     network(async () => {
@@ -45,31 +72,54 @@ export function useNetwork(core: Core, dialogs: Dialogs, afterOutcome: (outcome:
       }
     });
   };
-  const doPush = () => repo && network(() => remotePush(repo.root, null, false), t("net.pushed"));
+  /** Pushes the current branch. One that follows nothing, with several remotes, asks where to: the first push sets what it follows. */
+  const pushTo = (force: boolean) => {
+    if (!repo) return;
+    const send = (remote: string | null) => network(() => remotePush(repo.root, remote, force), t("net.pushed"));
+    if (currentBranch && !currentBranch.upstream && remotes.length > 1) {
+      setChoice({ message: t("dlg.pushWhere", { branch: currentBranch.name }), choices: remoteChoices(send) });
+      return;
+    }
+    send(null);
+  };
+  const doPush = () => pushTo(false);
 
   const askForcePush = () => {
     if (!repo) return;
     setConfirm({
       message: t("confirm.forcePush", { branch: refs?.head ?? "HEAD" }),
       label: t("confirm.forcePushButton"),
-      run: async () => network(() => remotePush(repo.root, null, true), t("net.pushed")),
+      run: async () => pushTo(true),
     });
   };
 
   /** Pushes a tag. Which remote is always asked, the usual one first: a tag is published on purpose. */
   const askPushTag = (name: string) => {
     if (!repo || remotes.length === 0) return;
-    const ordered = [...remotes].sort((a, b) => Number(b.name === defaultRemote?.name) - Number(a.name === defaultRemote?.name));
     setChoice({
       message: t("dlg.pushTag", { name }),
-      choices: ordered.map((r) => ({
+      choices: remoteChoices((remote) => network(() => remotePushTag(repo.root, remote, name), t("net.tagPushed", { name, remote }))),
+    });
+  };
+
+  /** Which remote branch a branch follows: the one it follows now comes first. */
+  const askSetUpstream = (branch: string) => {
+    if (!repo || !refs) return;
+    const current = refs.branches.find((b) => b.name === branch)?.upstream;
+    const choices = refs.remotes
+      .filter((r) => !r.name.endsWith("/HEAD"))
+      .sort((a, b) => Number(b.name === current) - Number(a.name === current))
+      .map((r) => ({
         label: r.name,
         icon: "remote" as const,
-        description: r.url,
-        mono: true,
-        onClick: () => (setChoice(null), network(() => remotePushTag(repo.root, r.name, name), t("net.tagPushed", { name, remote: r.name }))),
-      })),
-    });
+        description: r.name === current ? t("dlg.upstreamCurrent") : undefined,
+        onClick: () => (setChoice(null), void run(() => branchSetUpstream(repo.root, branch, r.name)).then((ok) => ok && setInfo(t("net.upstreamSet", { branch, upstream: r.name })))),
+      }));
+    setChoice({ message: t("dlg.setUpstream", { branch }), choices });
+  };
+  const unsetUpstream = (branch: string) => {
+    if (!repo) return;
+    void run(() => branchSetUpstream(repo.root, branch, null)).then((ok) => ok && setInfo(t("net.upstreamUnset", { branch })));
   };
 
   const askAddRemote = () => {
@@ -137,5 +187,5 @@ export function useNetwork(core: Core, dialogs: Dialogs, afterOutcome: (outcome:
     });
   };
 
-  return { netBusy, defaultRemote, doFetch, doPull, doPush, askForcePush, askPushTag, askAddRemote, askSetRemoteUrl, askRenameRemote, askRemoveRemote, askDeleteRemoteBranch, askDeleteRemoteTag };
+  return { netBusy, defaultRemote, doFetch, doPull, doPush, askForcePush, askPushTag, askSetUpstream, unsetUpstream, askAddRemote, askSetRemoteUrl, askRenameRemote, askRemoveRemote, askDeleteRemoteBranch, askDeleteRemoteTag };
 }

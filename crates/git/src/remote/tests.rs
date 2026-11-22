@@ -544,3 +544,59 @@ fn pushing_a_tag_checks_the_name_the_remote_and_that_the_tag_exists() {
     assert_eq!(code_of("nope", "v1"), "err.remote.missing");
     assert_eq!(code_of("origin", "ghost"), "err.tag.missing");
 }
+
+#[test]
+fn a_branch_is_made_to_follow_a_remote_branch_and_to_stop() {
+    let s = Setup::new();
+    s.local.git(&["branch", "topic"]);
+    s.local.git(&["push", "-q", "origin", "topic"]);
+    s.local.git(&["fetch", "-q", "origin"]);
+    let upstream_of = |name: &str| {
+        crate::refs::list_refs("git", s.local.path())
+            .unwrap()
+            .branches
+            .into_iter()
+            .find(|b| b.name == name)
+            .unwrap()
+            .upstream
+    };
+    assert_eq!(
+        upstream_of("topic"),
+        None,
+        "pushed by hand: it follows nothing"
+    );
+    set_upstream("git", s.local.path(), "topic", Some("origin/topic")).unwrap();
+    assert_eq!(upstream_of("topic").as_deref(), Some("origin/topic"));
+    // Another one, with another name, replaces it.
+    set_upstream("git", s.local.path(), "topic", Some("origin/main")).unwrap();
+    assert_eq!(upstream_of("topic").as_deref(), Some("origin/main"));
+    set_upstream("git", s.local.path(), "topic", None).unwrap();
+    assert_eq!(upstream_of("topic"), None);
+    // `main` follows what the first push set.
+    assert_eq!(upstream_of("main").as_deref(), Some("origin/main"));
+}
+
+#[test]
+fn only_an_existing_remote_branch_can_be_followed_and_only_an_existing_branch_follows() {
+    let s = Setup::new();
+    s.local.git(&["branch", "topic"]);
+    let code_of = |branch: &str, up: Option<&str>| {
+        code(set_upstream("git", s.local.path(), branch, up).unwrap_err())
+    };
+    // A local branch, one that is not there, the pointer of the remote, an option.
+    assert_eq!(code_of("topic", Some("main")), "err.upstream.notRemote");
+    assert_eq!(
+        code_of("topic", Some("origin/ghost")),
+        "err.upstream.notRemote"
+    );
+    s.local.git(&["remote", "set-head", "origin", "main"]);
+    assert_eq!(
+        code_of("topic", Some("origin/HEAD")),
+        "err.upstream.notRemote"
+    );
+    assert_eq!(code_of("topic", Some("--delete")), "err.upstream.notRemote");
+    assert_eq!(code_of("ghost", Some("origin/main")), "err.branch.missing");
+    assert_eq!(code_of("-x", Some("origin/main")), "err.ref.invalidName");
+    // Stopping what does not follow anything is told, not ignored.
+    assert_eq!(code_of("topic", None), "err.upstream.none");
+}

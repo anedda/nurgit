@@ -51,6 +51,8 @@ export interface BranchState {
   behind: number | null;
   /** The commit, shown instead of the name when HEAD is detached. */
   shortOid: string | null;
+  /** The remote branch it follows (`origin/main`), if any. */
+  upstream?: string | null;
 }
 
 interface Props {
@@ -92,7 +94,7 @@ export default function Toolbar({ branch, actionsEnabled, onRefresh, onTerminal,
             <button
               type="button"
               className="branchchip"
-              title={t("tb.currentBranch")}
+              title={branch.upstream ? `${t("tb.currentBranch")}\n→ ${branch.upstream}` : t("tb.currentBranch")}
               aria-haspopup="menu"
               disabled={!onBranchMenu}
               onClick={(e) => {

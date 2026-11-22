@@ -317,6 +317,50 @@ pub fn push(
     }
 }
 
+/// Makes a local branch follow a remote branch (`upstream` is `origin/main`), or stops it from following one (`None`).
+/// Only a remote branch that exists here can be followed (a fetch brings the ones that are new).
+pub fn set_upstream(
+    program: &str,
+    repo: &Path,
+    branch: &str,
+    upstream: Option<&str>,
+) -> Result<(), GitError> {
+    check_branch_name(program, repo, branch)?;
+    let exists =
+        |full: &str| run_git(program, Some(repo), &["rev-parse", "--verify", "-q", full]).is_ok();
+    if !exists(&format!("refs/heads/{branch}")) {
+        return Err(refused("err.branch.missing", branch));
+    }
+    match upstream {
+        Some(up) => {
+            // `origin/HEAD` is a pointer to a branch, not a branch; a name that starts with `-` is never one.
+            if up.starts_with('-')
+                || up.ends_with("/HEAD")
+                || !exists(&format!("refs/remotes/{up}"))
+            {
+                return Err(refused("err.upstream.notRemote", up));
+            }
+            run_git(
+                program,
+                Some(repo),
+                &["branch", &format!("--set-upstream-to={up}"), "--", branch],
+            )
+            .map(|_| ())
+        }
+        None => {
+            if config_value(program, repo, &format!("branch.{branch}.remote"))?.is_none() {
+                return Err(refused("err.upstream.none", branch));
+            }
+            run_git(
+                program,
+                Some(repo),
+                &["branch", "--unset-upstream", "--", branch],
+            )
+            .map(|_| ())
+        }
+    }
+}
+
 /// Deletes a branch on the server (`name` is the branch, without the remote).
 pub fn delete_remote_branch(
     program: &str,
