@@ -59,9 +59,16 @@ npm run tauri build
 
 ## Settings
 
-The programs used (`git` and the editor) are saved in `~/.nurgit/programs.json` (`%USERPROFILE%\.nurgit` on Windows); changing them in the app asks for a confirmation from the system. Set `NURGIT_CONFIG_DIR` to use another folder.
+Everything is kept in `~/.nurgit/` (`%USERPROFILE%\.nurgit` on Windows), as plain JSON files you can read and copy. Set `NURGIT_CONFIG_DIR` to use another folder.
 
-Theme, language, the recent repositories and the diff view are kept in the storage of the application window, not in a file: they are lost if that storage is cleared.
+| File | What is in it |
+|---|---|
+| `programs.json` | The programs used (`git` and the editor). Changing them in the app asks for a confirmation from the system. |
+| `settings.json` | Theme, language, diff view and its options, external diff tool. |
+| `recents.json` | The repositories opened last, for the start page. |
+| `state.json` | The sizes of the sidebar, the list of commits and the lists of files, and the folders of the sidebar opened or closed by hand. |
+
+A file that cannot be read is copied to `<name>.bak` before it is replaced, and one that cannot be copied is left alone (the window says so). What an earlier version kept in the storage of the application window is brought to these files the first time.
 
 ## Development
 

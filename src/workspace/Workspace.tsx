@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { windowCommand } from "../api";
+import Banner from "../components/Banner";
 import TitleBar from "../components/TitleBar";
+import { describeError } from "../i18n";
+import { configProblem, onConfigProblem } from "../lib/configStore";
 import { DiffViewContext } from "../layout/DiffViewContext";
 import TabBar from "../layout/TabBar";
 import { buildMenus, type TabCommands } from "../lib/appMenus";
@@ -19,6 +22,9 @@ import { useTabs } from "./useTabs";
  */
 export default function Workspace({ settings, onSettings, customTitleBar }: { settings: Settings; onSettings: (next: Settings) => void; customTitleBar: boolean }) {
   const t = useT();
+  // A file of `~/.nurgit` that cannot be read or written: said once, until it changes or goes away.
+  const [problem, setProblem] = useState<unknown>(configProblem);
+  useEffect(() => onConfigProblem(setProblem), []);
   const app = useAppDialogs();
   const nav = useTabs({ settings, onSettings });
   const onStartPage = nav.active === null;
@@ -92,6 +98,7 @@ export default function Workspace({ settings, onSettings, customTitleBar }: { se
         sidebarOpen={sidebar.open}
         onToggleSidebar={onStartPage ? undefined : toggleSidebar}
       />
+      {problem !== null && <Banner kind="error" onClose={() => setProblem(null)}>{describeError(problem, t)}</Banner>}
       {nav.tabs.map((repo) => (
         <RepoTab key={repo.root} repo={repo} active={nav.tabs[nav.active ?? -1] === repo} reloadKey={settings.gitPath} sidebar={sidebar} onSidebar={changeSidebar} commands={commands} />
       ))}

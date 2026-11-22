@@ -17,6 +17,13 @@ window.__TAURI_INTERNALS__ = {
   invoke: async (cmd, args) => {
     window.__calls.push([cmd, args]);
     switch (cmd) {
+      // The files of ~/.nurgit/ (settings, recents, state): here the storage of the page stands for the folder.
+      case 'config_load': return window.localStorage.getItem('test.config.' + args.file);
+      case 'config_save':
+        if (window.__failConfig) throw { code: 'err.config.io', params: { file: args.file + '.json', detail: 'disk full' } };
+        window.localStorage.setItem('test.config.' + args.file, args.contents); return null;
+      case 'config_backup': return null;
+      case 'config_path': return '/home/ada/.nurgit';
       case 'git_version': return F.version;
       // Rust keeps git and the editor (a file of the app); here the storage of the page stands for that file.
       case 'programs_get': return JSON.parse(window.localStorage.getItem('test.programs') || '{"git":null,"editor":null}');

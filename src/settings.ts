@@ -1,116 +1,165 @@
-/** The settings kept in the browser storage of the window. The storage can be missing or refuse: then the defaults apply. */
-import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from "./lib/settingsModel";
+/**
+ * What the user chose, kept in `~/.nurgit/` (see `lib/configStore`): `settings.json` for the settings, `recents.json`
+ * for the repositories opened last, `state.json` for the sizes and the folders of the window. What the window kept in its
+ * browser storage before is brought to the files the first time. If the files cannot be read or written, the
+ * defaults apply and the choice holds until the window closes.
+ */
+import { readStored, setLegacy, writeStored } from "./lib/configStore";
+import { sanitizeSettings, type Settings } from "./lib/settingsModel";
 import { DEFAULT_SIDEBAR, sanitizeSidebar, type SidebarState } from "./lib/sidebarModel";
 import { foldersOf, withFolders } from "./lib/sidebarFolders";
 
-const KEY = "nurgit.settings";
+type Json = Record<string, unknown>;
+
+function parse(text: string | null): Json {
+  try {
+    const value: unknown = text ? JSON.parse(text) : null;
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : {};
+  } catch {
+    return {};
+  }
+}
+
+// --- What the window kept before the files: its browser storage -------------------------------------------------------
+
+const OLD_SETTINGS = "nurgit.settings";
+const OLD_SIDEBAR = "nurgit.sidebar";
+const OLD_FOLDERS = "nurgit.sidebarFolders";
+const OLD_SPLIT = "nurgit.historySplit";
+const OLD_PANES = { changes: "nurgit.changesPane", files: "nurgit.filesPane" };
+
+const oldItem = (key: string): string | null => window.localStorage.getItem(key);
+
+function pick(o: Json, keys: string[]): Json {
+  return Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+}
+
+const RECENT_KEYS = ["recent", "recentAt"];
+
+setLegacy({
+  settings: {
+    read: () => {
+      const o = parse(oldItem(OLD_SETTINGS));
+      for (const k of RECENT_KEYS) delete o[k];
+      return Object.keys(o).length === 0 ? null : JSON.stringify(o, null, 2);
+    },
+    clear: () => window.localStorage.removeItem(OLD_SETTINGS),
+  },
+  recents: {
+    read: () => {
+      const o = pick(parse(oldItem(OLD_SETTINGS)), RECENT_KEYS);
+      return Object.keys(o).length === 0 ? null : JSON.stringify(o, null, 2);
+    },
+    clear: () => window.localStorage.removeItem(OLD_SETTINGS),
+  },
+  state: {
+    read: () => {
+      const o: Json = {};
+      const sidebar = oldItem(OLD_SIDEBAR);
+      if (sidebar) o.sidebar = parse(sidebar);
+      const folders = oldItem(OLD_FOLDERS);
+      if (folders) o.folders = parse(folders);
+      const split = Number(oldItem(OLD_SPLIT));
+      if (oldItem(OLD_SPLIT) !== null && Number.isFinite(split)) o.historySplit = split;
+      const panes: Json = {};
+      for (const [name, key] of Object.entries(OLD_PANES)) {
+        const w = Number(oldItem(key));
+        if (oldItem(key) !== null && Number.isFinite(w)) panes[name] = w;
+      }
+      if (Object.keys(panes).length > 0) o.panes = panes;
+      return Object.keys(o).length === 0 ? null : JSON.stringify(o, null, 2);
+    },
+    clear: () => {
+      for (const key of [OLD_SIDEBAR, OLD_FOLDERS, OLD_SPLIT, ...Object.values(OLD_PANES)]) window.localStorage.removeItem(key);
+    },
+  },
+});
+
+// --- Settings and recents ---------------------------------------------------------------------------------------------
 
 export function loadSettings(): Settings {
-  try {
-    const text = window.localStorage.getItem(KEY);
-    const settings = text ? sanitizeSettings(JSON.parse(text)) : DEFAULT_SETTINGS;
-    externalTool = settings.diffTool;
-    editorCommand = settings.editor;
-    ignoreSpace = settings.diffIgnoreSpace;
-    return settings;
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
+  const settings = sanitizeSettings({ ...parse(readStored("settings")), ...pick(parse(readStored("recents")), RECENT_KEYS) });
+  externalTool = settings.diffTool;
+  editorCommand = settings.editor;
+  ignoreSpace = settings.diffIgnoreSpace;
+  return settings;
+}
+
+function keep(file: "settings" | "recents", value: Json): void {
+  const text = JSON.stringify(value, null, 2);
+  if (text !== readStored(file)) writeStored(file, text); // a file that did not change is not written again
 }
 
 export function saveSettings(settings: Settings): void {
   externalTool = settings.diffTool;
   editorCommand = settings.editor;
   ignoreSpace = settings.diffIgnoreSpace;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(settings));
-  } catch {
-    // The choice holds until the window closes.
-  }
+  const { recent, recentAt, ...rest } = settings;
+  keep("settings", rest);
+  keep("recents", { recent, recentAt });
 }
 
-const SIDEBAR_KEY = "nurgit.sidebar";
+// --- The state of the window ------------------------------------------------------------------------------------------
+
+/** Changes `state.json`: `change` gets the object that is in it now. */
+function updateState(change: (state: Json) => void): void {
+  const state = parse(readStored("state"));
+  change(state);
+  writeStored("state", JSON.stringify(state, null, 2));
+}
 
 export function loadSidebar(): SidebarState {
-  try {
-    const text = window.localStorage.getItem(SIDEBAR_KEY);
-    return sanitizeSidebar(text ? JSON.parse(text) : null);
-  } catch {
-    return DEFAULT_SIDEBAR;
-  }
+  const sidebar = parse(readStored("state")).sidebar;
+  return sidebar === undefined ? DEFAULT_SIDEBAR : sanitizeSidebar(sidebar);
 }
 
-export function saveSidebar(state: SidebarState): void {
-  try {
-    window.localStorage.setItem(SIDEBAR_KEY, JSON.stringify(state));
-  } catch {
-    // The choice holds until the window closes.
-  }
+export function saveSidebar(sidebar: SidebarState): void {
+  updateState((state) => {
+    state.sidebar = sidebar;
+  });
 }
-
-const FOLDERS_KEY = "nurgit.sidebarFolders";
 
 /** The folders of the sidebar opened or closed by hand in a repository, as `section:path` → open. */
 export function loadSidebarFolders(root: string): Map<string, boolean> {
-  try {
-    return foldersOf(JSON.parse(window.localStorage.getItem(FOLDERS_KEY) || "null"), root);
-  } catch {
-    return new Map();
-  }
+  return foldersOf(parse(readStored("state")).folders ?? null, root);
 }
 
 export function saveSidebarFolders(root: string, folders: ReadonlyMap<string, boolean>): void {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(FOLDERS_KEY) || "null");
-    window.localStorage.setItem(FOLDERS_KEY, JSON.stringify(withFolders(all, root, folders)));
-  } catch {
-    // The choice holds until the window closes.
-  }
+  updateState((state) => {
+    state.folders = withFolders(state.folders ?? null, root, folders);
+  });
 }
-
-const SPLIT_KEY = "nurgit.historySplit";
 
 /** The height the user gave to the list of commits (in pixels), or `null` for the half of the view. */
 export function loadHistorySplit(): number | null {
-  try {
-    const n = Number(window.localStorage.getItem(SPLIT_KEY));
-    return Number.isFinite(n) && n >= 80 && n <= 4000 ? Math.round(n) : null;
-  } catch {
-    return null;
-  }
+  const n = Number(parse(readStored("state")).historySplit);
+  return Number.isFinite(n) && n >= 80 && n <= 4000 ? Math.round(n) : null;
 }
 
 export function saveHistorySplit(height: number | null): void {
-  try {
-    if (height === null) window.localStorage.removeItem(SPLIT_KEY);
-    else window.localStorage.setItem(SPLIT_KEY, String(Math.round(height)));
-  } catch {
-    // The choice holds until the window closes.
-  }
+  updateState((state) => {
+    if (height === null) delete state.historySplit;
+    else state.historySplit = Math.round(height);
+  });
 }
 
 /** The pages with a list on the left that the user can make wider or narrower. */
 export type PaneName = "changes" | "files";
 
-const paneKey = (pane: PaneName) => `nurgit.${pane}Pane`;
-
 /** The width the user gave to the list of a page (in pixels), or `null` for the usual one. */
 export function loadPaneWidth(pane: PaneName): number | null {
-  try {
-    const n = Number(window.localStorage.getItem(paneKey(pane)));
-    return Number.isFinite(n) && n >= 120 && n <= 4000 ? Math.round(n) : null;
-  } catch {
-    return null;
-  }
+  const panes = parse(readStored("state")).panes;
+  const n = Number(typeof panes === "object" && panes !== null ? (panes as Json)[pane] : NaN);
+  return Number.isFinite(n) && n >= 120 && n <= 4000 ? Math.round(n) : null;
 }
 
 export function savePaneWidth(pane: PaneName, width: number | null): void {
-  try {
-    if (width === null) window.localStorage.removeItem(paneKey(pane));
-    else window.localStorage.setItem(paneKey(pane), String(Math.round(width)));
-  } catch {
-    // The choice holds until the window closes.
-  }
+  updateState((state) => {
+    const panes: Json = typeof state.panes === "object" && state.panes !== null ? { ...(state.panes as Json) } : {};
+    if (width === null) delete panes[pane];
+    else panes[pane] = Math.round(width);
+    state.panes = panes;
+  });
 }
 
 let externalTool: string | null = null;

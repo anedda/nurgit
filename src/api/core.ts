@@ -45,3 +45,25 @@ export function programsGet(): Promise<Programs> {
 export function programsSet(git: string | null, editor: string | null, lang: string): Promise<Programs> {
   return invoke<Programs>("programs_set", { git, editor, lang });
 }
+
+/** The files of the interface in `~/.nurgit/`: the settings, the repositories opened last and the state of the window. */
+export type ConfigFile = "settings" | "recents" | "state";
+
+/** The text of a file of the interface, or `null` if it does not exist yet. */
+export function loadConfig(file: ConfigFile): Promise<string | null> {
+  return invoke<string | null>("config_load", { file });
+}
+
+export function saveConfig(file: ConfigFile, contents: string): Promise<void> {
+  return invoke<void>("config_save", { file, contents });
+}
+
+/** Keeps a copy of the file as `.bak`, before what is in it (that cannot be read) is replaced. */
+export function backupConfig(file: ConfigFile): Promise<void> {
+  return invoke<void>("config_backup", { file });
+}
+
+/** The folder of the configuration (`~/.nurgit`), or `null` if the app does not know it. */
+export function configPath(): Promise<string | null> {
+  return invoke<string | null>("config_path");
+}

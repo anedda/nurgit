@@ -8,7 +8,7 @@ import re  # noqa: F401
 
 from playwright.sync_api import expect  # noqa: F401
 
-from support import _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
+from support import config_of, _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
 
 
 def run(env):
@@ -193,7 +193,7 @@ def run(env):
         page.screenshot(path=f"{args.shots}/diff-unified-changes-dark.png")
         page.evaluate("() => document.documentElement.removeAttribute('data-theme')")
     check("diff view: the choice is remembered with the settings", lambda: _assert_equal(
-        page.evaluate("() => JSON.parse(window.localStorage.getItem('nurgit.settings')).diffView"), "unified"))
+        config_of(page, 'settings')['diffView'], "unified"))
     opts = page.locator(".diffopts")
     check("diff options: the two switches are icons with their names, not words", lambda: (
         expect(opts.locator("button.icon")).to_have_count(2),
@@ -206,12 +206,12 @@ def run(env):
     check("diff options: wrapping long lines is remembered and changes the white-space of the rows", lambda: (
         expect(page.locator(".diffbody.wrap")).to_have_count(1),
         _assert_equal(page.locator(".diffbody .ul").first.evaluate("e => getComputedStyle(e).whiteSpace"), "pre-wrap"),
-        _assert_equal(page.evaluate("() => JSON.parse(window.localStorage.getItem('nurgit.settings')).diffWrap"), True),
+        _assert_equal(config_of(page, 'settings')['diffWrap'], True),
     ))
     opts.get_by_role("button", name="Wrap", exact=True).click()
     opts.get_by_label("Unchanged lines around a change").select_option("10")
     check("diff options: the lines around a change are remembered", lambda: _assert_equal(
-        page.evaluate("() => JSON.parse(window.localStorage.getItem('nurgit.settings')).diffContext"), 10))
+        config_of(page, 'settings')['diffContext'], 10))
     opts.get_by_label("Unchanged lines around a change").select_option("3")
     before_ws = calls(page, "file_diff")
     opts.get_by_role("button", name="Ignore spaces").click()
@@ -328,7 +328,7 @@ def run(env):
     page.mouse.up()
     check("changes: dragging the divider changes the width of the list of files, and it is remembered", lambda: (
         assert_true(abs(page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") - (w0 + 80)) < 3),
-        assert_true(int(page.evaluate("() => window.localStorage.getItem('nurgit.changesPane')")) > 300),
+        assert_true(int(config_of(page, 'state')['panes']['changes']) > 300),
     ))
     vsplit.focus()
     page.keyboard.press("ArrowLeft")
@@ -345,7 +345,7 @@ def run(env):
     vsplit.dblclick()
     check("changes: a double click gives the usual width back", lambda: (
         assert_true(abs(page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") - w0) < 3),
-        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.changesPane')"), None),
+        _assert_equal(config_of(page, 'state')['panes'].get('changes'), None),
     ))
 
     # The number of changed files on the tab has the blue of the numbers of Push and Pull.

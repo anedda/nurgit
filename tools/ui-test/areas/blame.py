@@ -8,7 +8,7 @@ import re  # noqa: F401
 
 from playwright.sync_api import expect  # noqa: F401
 
-from support import _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
+from support import config_of, _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
 
 
 def run(env):
@@ -97,7 +97,7 @@ def run(env):
     page.mouse.up()
     check("history: dragging the divider changes the height of the list, and it is remembered", lambda: (
         assert_true(abs(page.locator(".commitlist").evaluate("e => e.getBoundingClientRect().height") - (h0 - 60)) < 3),
-        assert_true(int(page.evaluate("() => window.localStorage.getItem('nurgit.historySplit')")) > 100),
+        assert_true(int(config_of(page, 'state')['historySplit']) > 100),
     ))
     split.focus()
     page.keyboard.press("ArrowDown")
@@ -106,7 +106,7 @@ def run(env):
     split.dblclick()
     check("history: a double click gives the half and half back", lambda: (
         assert_true(abs(page.locator(".commitlist").evaluate("e => e.getBoundingClientRect().height") - h0) < 3),
-        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.historySplit')"), None),
+        _assert_equal(config_of(page, 'state').get('historySplit'), None),
     ))
     page.get_by_role("tab", name="Changes", exact=False).last.click()
     rows_el.filter(has_text="Rename the changelog").click()

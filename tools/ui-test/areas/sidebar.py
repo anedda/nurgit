@@ -8,7 +8,7 @@ import re  # noqa: F401
 
 from playwright.sync_api import expect  # noqa: F401
 
-from support import _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
+from support import config_of, _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
 
 
 def run(env):
@@ -22,7 +22,7 @@ def run(env):
     page.wait_for_selector(".crow[role=row]")
     refs = fixture["refs"]
     branch_names = [b["name"] for b in refs["branches"]]
-    stored = lambda: page.evaluate("() => JSON.parse(window.localStorage.getItem('nurgit.sidebar') || 'null')")
+    stored = lambda: config_of(page, 'state').get('sidebar')
     sec = lambda name: page.locator(".sbsec", has=page.locator("h3", has_text=name))
     labels = lambda name: sec(name).locator(".sbitem").evaluate_all("els => els.map(e => e.getAttribute('aria-label'))")
     open_folders = open_folders_of(page)

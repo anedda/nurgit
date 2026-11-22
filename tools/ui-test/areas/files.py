@@ -8,7 +8,7 @@ import re  # noqa: F401
 
 from playwright.sync_api import expect  # noqa: F401
 
-from support import _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
+from support import config_of, _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
 
 
 def run(env):
@@ -43,9 +43,9 @@ def run(env):
     page.mouse.up()
     check("files: dragging the divider changes the width of the tree, and it is remembered", lambda: (
         assert_true(abs(tree_w() - (w0 + 80)) < 3),
-        assert_true(int(page.evaluate("() => window.localStorage.getItem('nurgit.filesPane')")) > 300),
+        assert_true(int(config_of(page, 'state')['panes']['files']) > 300),
         # Each page keeps its own width.
-        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.changesPane')"), None),
+        _assert_equal(config_of(page, 'state')['panes'].get('changes'), None),
     ))
     vsplit.focus()
     page.keyboard.press("ArrowLeft")
@@ -53,7 +53,7 @@ def run(env):
     vsplit.dblclick()
     check("files: a double click gives the usual width back", lambda: (
         assert_true(abs(tree_w() - w0) < 3),
-        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.filesPane')"), None),
+        _assert_equal(config_of(page, 'state')['panes'].get('files'), None),
     ))
     check("files: each file shows its state like the lists of changes, a folder with some has a dot", lambda: (
         expect(frow("old.txt").locator(".st")).to_have_text("D"),

@@ -53,3 +53,8 @@ def menubar_of(page):
         title("Repository").click()
         item(name).click()
     return bar, title, item, repo_menu
+
+
+def config_of(page, name):
+    """What the app has written to a file of ~/.nurgit/ (`settings`, `recents`, `state`): the parsed JSON, or {} if none."""
+    return page.evaluate("(n) => JSON.parse(window.localStorage.getItem('test.config.' + n) || '{}')", name)

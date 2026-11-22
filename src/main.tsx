@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { initConfigStore } from "./lib/configStore";
+import "./settings";
 import "./styles/00-tokens.css";
 import "./styles/09-workspace.css";
 import "./styles/10-toolbar.css";
@@ -20,8 +22,11 @@ import "./styles/23-analysis.css";
 import "./styles/24-gitactivity.css";
 import "./App.css";
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+// The files of `~/.nurgit` are read before the window is drawn: the theme and the language are there from the first frame.
+void initConfigStore().finally(() => {
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+});

@@ -8,7 +8,7 @@ import re  # noqa: F401
 
 from playwright.sync_api import expect  # noqa: F401
 
-from support import _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
+from support import config_of, _assert_equal, assert_true, calls, check, clipboard_of, last_call_of, menubar_of, open_folders_of  # noqa: F401
 
 
 def run(env):
@@ -17,7 +17,7 @@ def run(env):
     page = env.page
     last_call = last_call_of(page)  # noqa: F841
     # What this area needs from the start (the same as the others have).
-    stored = lambda: page.evaluate("() => JSON.parse(window.localStorage.getItem('nurgit.sidebar') || 'null')")
+    stored = lambda: config_of(page, 'state').get('sidebar')
     side = page.locator(".sidebar")
     # The menu bar: File, View, Repository, Help; the items follow what the tab in front can do.
     bar, title, item, repo_menu = menubar_of(page)

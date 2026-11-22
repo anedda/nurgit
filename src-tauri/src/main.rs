@@ -1,6 +1,7 @@
 // No console window on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appfiles;
 mod commands;
 mod config;
 mod programs;
@@ -38,6 +39,10 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            appfiles::config_load,
+            appfiles::config_save,
+            appfiles::config_backup,
+            appfiles::config_path,
             programs::programs_get,
             programs::programs_set,
             commands::repository::git_version,
