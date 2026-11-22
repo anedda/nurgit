@@ -116,7 +116,7 @@ NurGit is released under the GNU General Public License, version 3 or later (see
 | foreign-types v0.5.0 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | foreign-types-macros v0.2.4 (proc-macro) | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | foreign-types-shared v0.3.1 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
-| form_urlencoded v1.2.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
+| form_urlencoded v1.2.3 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
 | futures-channel v0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-core v0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
 | futures-executor v0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs |
@@ -358,7 +358,7 @@ NurGit is released under the GNU General Public License, version 3 or later (see
 | uds_windows v1.2.1 | MIT | https://github.com/haraldh/rust_uds_windows |
 | unicode-ident v1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | https://github.com/dtolnay/unicode-ident |
 | unicode-segmentation v1.13.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation |
-| url v2.5.8 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
+| url v2.5.9 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
 | urlpattern v0.6.0 | MIT | https://github.com/denoland/rust-urlpattern |
 | utf8_iter v1.0.4 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter |
 | uuid v1.29.0 | Apache-2.0 OR MIT | https://github.com/uuid-rs/uuid |
