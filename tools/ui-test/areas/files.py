@@ -32,6 +32,29 @@ def run(env):
         expect(frows).to_have_count(3 + sum(1 for p in files_paths if "/" not in p)),
         expect(page.locator(".filesview .fcount")).to_have_text(f"{len(fixture['files'])} files"),
     ))
+    # The divider between the tree and the preview.
+    tree_w = lambda: page.locator(".ftree").evaluate("e => e.getBoundingClientRect().width")
+    vsplit = page.locator(".filesview .vsplitter")
+    w0 = tree_w()
+    vb = vsplit.bounding_box()
+    page.mouse.move(vb["x"] + vb["width"] / 2, vb["y"] + vb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(vb["x"] + vb["width"] / 2 + 80, vb["y"] + vb["height"] / 2, steps=4)
+    page.mouse.up()
+    check("files: dragging the divider changes the width of the tree, and it is remembered", lambda: (
+        assert_true(abs(tree_w() - (w0 + 80)) < 3),
+        assert_true(int(page.evaluate("() => window.localStorage.getItem('nurgit.filesPane')")) > 300),
+        # Each page keeps its own width.
+        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.changesPane')"), None),
+    ))
+    vsplit.focus()
+    page.keyboard.press("ArrowLeft")
+    check("files: the arrows move the divider", lambda: assert_true(abs(tree_w() - (w0 + 80 - 24)) < 3))
+    vsplit.dblclick()
+    check("files: a double click gives the usual width back", lambda: (
+        assert_true(abs(tree_w() - w0) < 3),
+        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.filesPane')"), None),
+    ))
     check("files: each file shows its state like the lists of changes, a folder with some has a dot", lambda: (
         expect(frow("old.txt").locator(".st")).to_have_text("D"),
         expect(frow("notes.txt").locator(".st")).to_have_text("?"),

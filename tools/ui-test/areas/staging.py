@@ -318,6 +318,36 @@ def run(env):
     bar = page.evaluate("() => getComputedStyle(document.querySelector('.filepane'), '::-webkit-scrollbar').width")
     check("changes list: its scrollbar is styled, so it takes its own room and does not cover the row buttons", lambda: _assert_equal(bar, "12px"))
 
+    # The divider between the list of files and the diff.
+    vsplit = page.locator(".changes > .vsplitter")
+    w0 = page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width")
+    vb = vsplit.bounding_box()
+    page.mouse.move(vb["x"] + vb["width"] / 2, vb["y"] + vb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(vb["x"] + vb["width"] / 2 + 80, vb["y"] + vb["height"] / 2, steps=4)
+    page.mouse.up()
+    check("changes: dragging the divider changes the width of the list of files, and it is remembered", lambda: (
+        assert_true(abs(page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") - (w0 + 80)) < 3),
+        assert_true(int(page.evaluate("() => window.localStorage.getItem('nurgit.changesPane')")) > 300),
+    ))
+    vsplit.focus()
+    page.keyboard.press("ArrowLeft")
+    check("changes: the arrows move the divider", lambda: assert_true(
+        abs(page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") - (w0 + 80 - 24)) < 3))
+    page.mouse.move(vb["x"] + 40, vb["y"] + 40)
+    vb2 = vsplit.bounding_box()
+    page.mouse.move(vb2["x"] + vb2["width"] / 2, vb2["y"] + vb2["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(0, vb2["y"] + vb2["height"] / 2, steps=4)
+    page.mouse.up()
+    check("changes: the list cannot get narrower than its least width", lambda: assert_true(
+        page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") >= 219))
+    vsplit.dblclick()
+    check("changes: a double click gives the usual width back", lambda: (
+        assert_true(abs(page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") - w0) < 3),
+        _assert_equal(page.evaluate("() => window.localStorage.getItem('nurgit.changesPane')"), None),
+    ))
+
     # The number of changed files on the tab has the blue of the numbers of Push and Pull.
     tab_count = page.locator(".viewtabs:not(.dtabs)").get_by_role("tab", name="Changes").locator(".count")
     check("changes tab: the number of changed files stands out, in the blue of the push and pull numbers", lambda: (

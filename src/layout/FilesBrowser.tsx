@@ -8,6 +8,7 @@ import { buildTree, byName, filterPaths, flattenTree, foldersWithMarks, formatBy
 import { copyText } from "../lib/clipboard";
 import { displayPath } from "../lib/pathText";
 import Banner from "../components/Banner";
+import { usePaneWidth } from "./usePaneWidth";
 
 const ROW_H = 22;
 /** The height of the row with the names of the columns, which stays at the top of the list. */
@@ -74,6 +75,9 @@ export default function FilesBrowser({ source, marks, dates, canFilterMarked, vi
   const [preview, setPreview] = useState<Preview | null>(null);
   const [copied, setCopied] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const treeRef = useRef<HTMLDivElement>(null);
+  const split = usePaneWidth("files", rootRef, treeRef);
   const loadedFor = useRef<unknown>(null);
 
   // The list is read when the view is shown, and again when the source has changed since.
@@ -272,8 +276,8 @@ export default function FilesBrowser({ source, marks, dates, canFilterMarked, vi
   }
 
   return (
-    <div className="filesview" hidden={!visible}>
-      <div className="ftree">
+    <div className="filesview" hidden={!visible} ref={rootRef}>
+      <div className="ftree" ref={treeRef} style={split.width === null ? undefined : { width: split.width }}>
         <div className="ftreehead">
           <SearchField value={filter} placeholder={t("files.filter")} onChange={setFilter} onKeyDown={(e) => { if (e.key === "Escape") setFilter(""); }} inputClass="ffilter" />
           {paths && <span className="muted fcount">{t("files.count", { count: shown.length })}</span>}
@@ -342,6 +346,19 @@ export default function FilesBrowser({ source, marks, dates, canFilterMarked, vi
             })}
           </div>
         </div>
+      </div>
+      <div
+        className="vsplitter"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("files.splitter")}
+        title={t("files.splitterHint")}
+        tabIndex={0}
+        onPointerDown={split.drag}
+        onKeyDown={split.key}
+        onDoubleClick={split.reset}
+      >
+        <span aria-hidden />
       </div>
       <div className="fpreview">{pane}</div>
     </div>

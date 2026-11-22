@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { LineAction } from "../api";
 import { useT } from "../i18n/context";
 import type { FileGroup, FileItem } from "../lib/groups";
@@ -6,6 +7,7 @@ import { displayPath } from "../lib/pathText";
 import { MinusIcon, PlusIcon, UndoIcon } from "../components/Icons";
 import CommitBox from "./CommitBox";
 import DiffPane, { type DiffState } from "./DiffPane";
+import { usePaneWidth } from "./usePaneWidth";
 
 interface Props {
   groups: FileGroup[];
@@ -148,11 +150,14 @@ export default function ChangesView({
   onFileMenu,
 }: Props) {
   const t = useT();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const pane = usePaneWidth("changes", rootRef, paneRef);
   const selected = groups.flatMap((g) => g.files.map((f) => ({ f, staged: g.key === "staged" }))).find((x) => x.f.key === selectedKey);
   const selectedConflict = groups.some((g) => g.key === "conflicts" && g.files.some((f) => f.key === selectedKey));
   return (
-    <div className="changes">
-      <div className="filepane" onKeyDown={(e) => moveByArrows(e, groups.flatMap((g) => g.files), (f) => f.key, selectedKey, onSelect)}>
+    <div className="changes" ref={rootRef}>
+      <div className="filepane" ref={paneRef} style={pane.width === null ? undefined : { width: pane.width }} onKeyDown={(e) => moveByArrows(e, groups.flatMap((g) => g.files), (f) => f.key, selectedKey, onSelect)}>
         {groups.length === 0 && <p className="nochanges muted">{t("ch.none")}</p>}
         {groups.map((g) => (
           <Group
@@ -169,6 +174,19 @@ export default function ChangesView({
           />
         ))}
         <CommitBox hasStaged={hasStaged} busy={busy} onCommit={onCommit} loadLastMessage={loadLastMessage} />
+      </div>
+      <div
+        className="vsplitter"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("ch.splitter")}
+        title={t("ch.splitterHint")}
+        tabIndex={0}
+        onPointerDown={pane.drag}
+        onKeyDown={pane.key}
+        onDoubleClick={pane.reset}
+      >
+        <span aria-hidden />
       </div>
       {selectedConflict && conflictPane ? conflictPane : <DiffPane state={diff} status={selected?.f.letter}
           fileAction={selected && !selectedConflict ? { staged: selected.staged, disabled: busy, onClick: () => (selected.staged ? onUnstage([selected.f]) : onStage([selected.f])) } : undefined}

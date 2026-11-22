@@ -13,6 +13,31 @@
   overflow: auto;
   border-right: 1px solid var(--border);
 }
+/* The divider between the list of files and the diff: a thin bar with a grip, to drag. */
+.vsplitter {
+  flex: none;
+  position: relative;
+  width: 9px;
+  margin: 0 -4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+}
+.vsplitter span {
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.vsplitter:hover span,
+.vsplitter:focus-visible span {
+  background: var(--accent);
+}
+.vsplitter:focus-visible {
+  outline: none;
+}
 /* The scrollbar of the list takes its own room. An overlay bar (the one of WebKitGTK) is drawn over the content and
    covered the buttons at the right edge of a row: styling it makes the browser use a bar that is not an overlay. */
 .filepane::-webkit-scrollbar {

@@ -89,6 +89,30 @@ export function saveHistorySplit(height: number | null): void {
   }
 }
 
+/** The pages with a list on the left that the user can make wider or narrower. */
+export type PaneName = "changes" | "files";
+
+const paneKey = (pane: PaneName) => `nurgit.${pane}Pane`;
+
+/** The width the user gave to the list of a page (in pixels), or `null` for the usual one. */
+export function loadPaneWidth(pane: PaneName): number | null {
+  try {
+    const n = Number(window.localStorage.getItem(paneKey(pane)));
+    return Number.isFinite(n) && n >= 120 && n <= 4000 ? Math.round(n) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePaneWidth(pane: PaneName, width: number | null): void {
+  try {
+    if (width === null) window.localStorage.removeItem(paneKey(pane));
+    else window.localStorage.setItem(paneKey(pane), String(Math.round(width)));
+  } catch {
+    // The choice holds until the window closes.
+  }
+}
+
 let externalTool: string | null = null;
 let editorCommand: string | null = null;
 
