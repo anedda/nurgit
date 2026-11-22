@@ -149,15 +149,18 @@ fn real_git_staging_is_seen_but_status_is_not() {
     let repo = nurgit_testrepo::TestRepo::linear(2);
     let (n, cb) = counter();
     let w = RepoWatcher::start(repo.path(), Duration::from_millis(300), cb).unwrap();
+    // The creation of the repository may still be reported (macOS delivers events late): let it settle, and count from here.
+    std::thread::sleep(Duration::from_millis(1500));
+    let settled = n.load(Ordering::SeqCst);
     // Our own reading must stay invisible (otherwise refresh would call itself forever).
     for _ in 0..3 {
         nurgit_git::status("git", repo.path(), None).unwrap();
     }
     std::thread::sleep(Duration::from_millis(900));
-    assert_eq!(n.load(Ordering::SeqCst), 0, "status woke the watcher");
+    assert_eq!(n.load(Ordering::SeqCst), settled, "status woke the watcher");
     // An external `git add` changes only the index.
     fs::write(repo.path().join("new.txt"), "x").unwrap();
-    assert!(wait_for(&n, 1, 5));
+    assert!(wait_for(&n, settled + 1, 5));
     let before = n.load(Ordering::SeqCst);
     std::thread::sleep(Duration::from_millis(700));
     repo.git(&["add", "new.txt"]);
