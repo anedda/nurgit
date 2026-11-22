@@ -32,8 +32,9 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=5 update
           sudo apt-get -o Acquire::Retries=5 install -y build-essential libcurl4-openssl-dev libssl-dev zlib1g-dev libexpat1-dev gettext
+          # The runner has GCC 15, whose default C23 clashes with this old git (`unreachable`): build it as C17.
           curl -fsSL https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.43.0.tar.xz | tar -xJ
-          make -C git-2.43.0 prefix=/opt/git-2.43.0 NO_TCLTK=1 NO_PERL=1 NO_PYTHON=1 -j"$(nproc)" install
+          make -C git-2.43.0 CFLAGS="-g -O2 -std=gnu17" prefix=/opt/git-2.43.0 NO_TCLTK=1 NO_PERL=1 NO_PYTHON=1 -j"$(nproc)" install
           echo "/opt/git-2.43.0/bin" >> "$GITHUB_PATH"
       - run: git --version
       - name: Identity for the commits of the test repositories
