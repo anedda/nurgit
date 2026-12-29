@@ -685,7 +685,7 @@
  "home.tip.commit.title": "Commit",
  "home.tip.compare.body": "Nella cronologia, clicca un secondo commit tenendo premuto il tasto: vedi cosa è cambiato tra i due.",
  "home.tip.compare.title": "Confronta due commit",
- "home.tip.lines.body": "Spunta le righe di un diff per mettere in staging, togliere o scartare solo quelle.",
+ "home.tip.lines.body": "Seleziona il testo di alcune righe di un diff, o fai clic sui loro numeri, per mettere in staging, togliere o scartare solo quelle.",
  "home.tip.lines.title": "Staging per righe",
  "home.tips": "Suggerimenti",
  "home.today": "Oggi",

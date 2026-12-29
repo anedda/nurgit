@@ -685,7 +685,7 @@
  "home.tip.commit.title": "Commit",
  "home.tip.compare.body": "In the history, click a second commit while holding the key: you see what changed between the two.",
  "home.tip.compare.title": "Compare two commits",
- "home.tip.lines.body": "Tick the lines of a diff to stage, unstage or discard only those.",
+ "home.tip.lines.body": "Select the text of some lines of a diff, or click their numbers, to stage, unstage or discard only those.",
  "home.tip.lines.title": "Stage by lines",
  "home.tips": "Tips",
  "home.today": "Today",

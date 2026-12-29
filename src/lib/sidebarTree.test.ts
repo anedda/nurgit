@@ -93,8 +93,8 @@ describe("buildRows: the pinned entry and the prefixes", () => {
   const all = { filter: "", chosen: none, openByDefault: true, groupByPrefix: true };
 
   it("names the folder of a prefix up to its last letter or number, and the entries in full", () => {
-    expect(names(buildRows([e("ESGR0-101"), e("ESGR0-102"), e("été--a"), e("été_-b")], all))).toEqual([
-      "ESGR0/(2)", "ESGR0-101", "ESGR0-102", "été/(2)", "été--a", "été_-b",
+    expect(names(buildRows([e("ABC0-101"), e("ABC0-102"), e("été--a"), e("été_-b")], all))).toEqual([
+      "ABC0/(2)", "ABC0-101", "ABC0-102", "été/(2)", "été--a", "été_-b",
     ]);
   });
 
