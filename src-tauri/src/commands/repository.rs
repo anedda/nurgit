@@ -257,6 +257,18 @@ pub async fn last_commit_message(
     .await
 }
 
+/// The last messages of the current branch, to suggest them for the next commit.
+#[tauri::command]
+pub async fn recent_commit_messages(
+    repo: String,
+    programs: State<'_, ProgramsState>,
+) -> Result<Vec<String>, CodedError> {
+    git(programs.git(), move |program| {
+        nurgit_git::recent_commit_messages(program, &PathBuf::from(repo), 5)
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

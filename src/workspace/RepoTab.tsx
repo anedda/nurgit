@@ -1,6 +1,6 @@
 import { useEffect, useState, type MutableRefObject } from "react";
 import { ChangesIcon, FolderIcon, HistoryIcon } from "../components/Icons";
-import { cancelNetwork, lastCommitMessage, type RepoInfo } from "../api";
+import { cancelNetwork, lastCommitMessage, recentCommitMessages, type RepoInfo } from "../api";
 import { useT } from "../i18n/context";
 import ChangesView from "../layout/ChangesView";
 import ConflictPane from "../layout/ConflictPane";
@@ -13,6 +13,7 @@ import ActivityRail from "../layout/ActivityRail";
 import Sidebar from "../layout/Sidebar";
 import GitActivity from "../layout/GitActivity";
 import Toolbar, { type BranchState } from "../layout/Toolbar";
+import { describeError } from "../i18n";
 import { copyText } from "../lib/clipboard";
 import type { TabCommands } from "../lib/appMenus";
 import { editor, loadSidebarFolders, saveSidebarFolders } from "../settings";
@@ -212,6 +213,12 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
                 hasStaged={groups.some((g) => g.key === "staged")}
                 onCommit={changes.doCommit}
                 loadLastMessage={() => lastCommitMessage(repo.root)}
+                loadRecentMessages={() =>
+                  recentCommitMessages(repo.root).catch((e) => {
+                    core.setError(describeError(e, t));
+                    return null;
+                  })
+                }
                 conflictPane={
                   selected?.conflict ? (
                     <ConflictPane

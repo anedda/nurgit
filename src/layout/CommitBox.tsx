@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { CheckIcon } from "../components/Icons";
+import { useCallback, useRef, useState } from "react";
+import ContextMenu, { type MenuItem } from "../components/ContextMenu";
+import { CheckIcon, ChevronDownIcon } from "../components/Icons";
 import { useT } from "../i18n/context";
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   onCommit: (message: string, amend: boolean) => Promise<boolean>;
   /** The message of the last commit, to start an amend from. */
   loadLastMessage: () => Promise<string | null>;
+  /** The last messages of the branch, to start from one of them; `null` if they could not be read (the parent says why). */
+  loadRecentMessages: () => Promise<string[] | null>;
 }
 
 /** The length of a summary line that git tools usually warn about. */
@@ -23,13 +26,16 @@ function split(message: string): { summary: string; body: string } {
 }
 
 /** Summary, description and the commit button. */
-export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage }: Props) {
+export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage, loadRecentMessages }: Props) {
   const t = useT();
   const [summary, setSummary] = useState("");
   const [body, setBody] = useState("");
   const [amend, setAmend] = useState(false);
   // What the amend filled in: if it is still there when amend is turned off, it goes away again.
   const prefilled = useRef<string | null>(null);
+  const summaryRef = useRef<HTMLInputElement>(null);
+  const [recent, setRecent] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const closeRecent = useCallback(() => setRecent(null), []);
 
   const canCommit = !busy && summary.trim() !== "" && (hasStaged || amend);
   const why = busy ? t("ch.committing") : !hasStaged && !amend ? t("ch.nothingStaged") : t("ch.commitHint");
@@ -63,6 +69,23 @@ export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage }
     }
   };
 
+  /** A message of the list takes the place of what is written, and can be changed before the commit. */
+  const takeMessage = (message: string) => {
+    const parts = split(message);
+    setSummary(parts.summary);
+    setBody(parts.body);
+    prefilled.current = null;
+    summaryRef.current?.focus();
+  };
+
+  const openRecent = async (button: HTMLElement) => {
+    const messages = await loadRecentMessages();
+    if (messages === null) return;
+    const r = button.getBoundingClientRect();
+    const items = messages.map((m) => ({ label: split(m).summary, full: m, onClick: () => takeMessage(m) }));
+    setRecent({ x: r.left, y: r.bottom + 2, items: items.length > 0 ? items : [{ label: t("ch.recentNone"), disabled: true }] });
+  };
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
@@ -75,9 +98,14 @@ export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage }
       <div className="commithead">
         <span className="label">{t("ch.commitLabel")}</span>
         <span className="muted">{hasStaged || amend ? t("ch.commitHint") : t("ch.nothingStagedYet")}</span>
+        <button type="button" className="recentbtn" aria-haspopup="menu" aria-expanded={recent !== null} title={t("ch.recentHint")} onClick={(e) => void openRecent(e.currentTarget)}>
+          {t("ch.recent")}
+          <ChevronDownIcon size={12} />
+        </button>
       </div>
       <div className="summarywrap">
         <input
+          ref={summaryRef}
           className="summary"
           placeholder={t("ch.summary")}
           aria-label={t("ch.summary")}
@@ -107,6 +135,7 @@ export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage }
         </button>
       </div>
       {amend && <p className="muted amendwarn">{t("ch.amendWarn")}</p>}
+      {recent && <ContextMenu {...recent} onClose={closeRecent} />}
     </div>
   );
 }

@@ -75,6 +75,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.ctxmenu button.cut {
+  max-width: min(480px, 90vw);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .ctxmenu.ctxsub.left {
   left: auto;
   right: 100%;

@@ -128,13 +128,14 @@ def main():
             page.screenshot(path=f"{args.shots}/workspace-app-tsx-light.png")
 
         pick("piano.md")
-        check("staged new file: everything on the right", lambda: (
-            expect(page.locator(".sl.rightOnly")).to_have_count(4),
-            expect(page.locator(".sl.leftOnly, .sl.changed")).to_have_count(0),
+        check("staged new file: every line is added, in one column", lambda: (
+            expect(page.locator(".ul.add")).to_have_count(4),
+            expect(page.locator(".ul:not(.add), .sl")).to_have_count(0),
         ))
         pick("old.txt")
-        check("deleted file: everything on the left", lambda: (
-            expect(page.locator(".sl.leftOnly")).to_have_count(2),
+        check("deleted file: every line is removed, in one column", lambda: (
+            expect(page.locator(".ul.del")).to_have_count(2),
+            expect(page.locator(".ul:not(.del), .sl")).to_have_count(0),
         ))
         pick("renamed.txt")
         check("renamed file: tooltip with the old name, compared with it", lambda: (
@@ -156,12 +157,12 @@ def main():
         pick("crlf.txt")
         check("line endings only: says so", lambda: expect(page.locator(".changes .diffmsg")).to_contain_text("LF → CRLF"))
         pick("ünï cödé.txt")
-        check("unicode name with spaces in a folder", lambda: expect(page.locator(".sl.rightOnly")).to_have_count(1))
+        check("unicode name with spaces in a folder", lambda: expect(page.locator(".ul.add")).to_have_count(1))
 
         pick("caf")
         check("name that is not UTF-8: shown with replacement characters, sent back as it came", lambda: (
             expect(page.locator(".difftitle .fpath")).to_have_text("caf\ufffd \ufffd.txt"),
-            expect(page.locator(".sl.rightOnly")).to_have_count(2),
+            expect(page.locator(".ul.add")).to_have_count(2),
             _assert_equal(page.evaluate("() => window.__calls.filter(x => x[0] === 'file_diff').pop()[1].path"), "caf\U0010f7e9 \U0010f7ff.txt"),
         ))
 

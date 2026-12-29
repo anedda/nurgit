@@ -145,6 +145,31 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.commithead .muted {
+  flex: 1;
+  min-width: 0;
+  margin: 0 8px;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recentbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  cursor: default;
+}
+.recentbtn:hover {
+  background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+}
 .summarywrap {
   position: relative;
 }

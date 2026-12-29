@@ -42,3 +42,8 @@ export function commit(repo: string, message: string, amend: boolean): Promise<C
 export function lastCommitMessage(repo: string): Promise<string | null> {
   return invoke<string | null>("last_commit_message", { repo });
 }
+
+/** The last messages of the current branch (at most five, each one once), the newest first. */
+export function recentCommitMessages(repo: string): Promise<string[]> {
+  return invoke<string[]>("recent_commit_messages", { repo });
+}

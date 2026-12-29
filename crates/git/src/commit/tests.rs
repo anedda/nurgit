@@ -171,3 +171,34 @@ fn unresolved_conflicts_are_refused() {
         "err.commit.unmerged"
     );
 }
+
+#[test]
+fn recent_messages_are_those_of_the_branch_newest_first_and_once_each() {
+    let r = repo(0);
+    assert!(recent_commit_messages("git", r.path(), 5)
+        .unwrap()
+        .is_empty());
+    let add = |message: &str| {
+        r.git(&["commit", "-q", "--allow-empty", "-m", message]);
+    };
+    for m in ["one", "two", "three\n\nWith a body.\n\nAnd more.", "four"] {
+        add(m);
+    }
+    // Another branch: its messages are not suggested on this one.
+    r.git(&["checkout", "-q", "-b", "other"]);
+    add("elsewhere");
+    r.git(&["checkout", "-q", "main"]);
+    for m in ["five", "four", "six"] {
+        add(m);
+    }
+    assert_eq!(
+        recent_commit_messages("git", r.path(), 5).unwrap(),
+        [
+            "six",
+            "four",
+            "five",
+            "three\n\nWith a body.\n\nAnd more.",
+            "two"
+        ]
+    );
+}

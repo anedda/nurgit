@@ -8,6 +8,8 @@ export interface MenuItem {
   disabled?: boolean;
   /** Why the item is disabled: shown as a tooltip while it is (it says nothing otherwise). */
   hint?: string;
+  /** The whole text, as a tooltip, when the label is only a part of it: the label is cut if it is long. */
+  full?: string;
   /** A line above this item. */
   separator?: boolean;
   /** One level of items that opens beside this one, instead of an action. */
@@ -107,7 +109,7 @@ export default function ContextMenu({ x, y, items, onClose }: Props) {
       role="menuitem"
       title={title}
       disabled={item.disabled}
-      className={item.danger ? "danger" : undefined}
+      className={[item.danger ? "danger" : "", item.full !== undefined ? "cut" : ""].filter(Boolean).join(" ") || undefined}
       onClick={() => {
         onClose();
         item.onClick?.();
@@ -119,9 +121,9 @@ export default function ContextMenu({ x, y, items, onClose }: Props) {
 
   return (
     <ul className="ctxmenu" role="menu" ref={ref} style={pos} onContextMenu={(e) => e.preventDefault()}>
-      {items.map((item) => (
+      {items.map((item, i) => (
         // The mouse over an item opens its submenu, if it has one, and closes the one of another item.
-        <li key={item.label} role="none" title={item.disabled ? item.hint : undefined} className={item.separator ? "sep" : undefined} onMouseEnter={() => setSub(item.submenu && !item.disabled ? item.label : null)}>
+        <li key={i} role="none" title={item.disabled ? item.hint : undefined} className={item.separator ? "sep" : undefined} onMouseEnter={() => setSub(item.submenu && !item.disabled ? item.label : null)}>
           {item.submenu ? (
             <>
               <button
@@ -148,7 +150,7 @@ export default function ContextMenu({ x, y, items, onClose }: Props) {
               )}
             </>
           ) : (
-            leaf(item)
+            leaf(item, item.full)
           )}
         </li>
       ))}

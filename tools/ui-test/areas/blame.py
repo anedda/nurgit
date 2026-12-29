@@ -52,6 +52,42 @@ def run(env):
     check("blame: every commit has its colour at the left edge", lambda: assert_true(
         page.locator(".blamepane .bl").first.evaluate("e => getComputedStyle(e).borderLeftColor") !=
         page.locator(".blamepane .bl", has_text="GAMMA").evaluate("e => getComputedStyle(e).borderLeftColor")))
+    # The divider between the files of the commit and what is beside them: one width for Changes, Blame and the comparison.
+    left_w = lambda: page.locator(".commitdetail .dleft").evaluate("e => e.getBoundingClientRect().width")
+    vsplit = page.locator(".commitdetail .dbody > .vsplitter")
+    detail_tab = lambda name: page.locator(".dtabs").get_by_role("tab", name=re.compile(name)).click()
+    detail_tab("Changes")
+    w0 = left_w()
+    vb = vsplit.bounding_box()
+    page.mouse.move(vb["x"] + vb["width"] / 2, vb["y"] + vb["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(vb["x"] + vb["width"] / 2 + 80, vb["y"] + vb["height"] / 2, steps=4)
+    page.mouse.up()
+    check("commit detail: dragging the divider changes the width of the list of files, and it is remembered", lambda: (
+        assert_true(abs(left_w() - (w0 + 80)) < 3),
+        assert_true(abs(int(config_of(page, "state")["panes"]["detail"]) - (w0 + 80)) < 3),
+    ))
+    detail_tab("Blame")
+    check("commit detail: the Blame tab has the same divider and the same width", lambda: (
+        expect(vsplit).to_have_count(1),
+        assert_true(abs(left_w() - (w0 + 80)) < 3),
+    ))
+    page.locator(".crow[role=row]", has_text="Start the changelog").first.click(modifiers=["Control"])
+    page.wait_for_selector(".comparepanel .cfiles li")
+    check("commit detail: the comparison of two commits has the divider too, with that width", lambda: (
+        expect(page.locator(".comparepanel .dbody > .vsplitter")).to_have_count(1),
+        assert_true(abs(left_w() - (w0 + 80)) < 3),
+    ))
+    page.locator(".crows").press("Escape")
+    page.wait_for_selector(".blamepane .bl")
+    vsplit.focus()
+    page.keyboard.press("ArrowLeft")
+    check("commit detail: the arrows move the divider", lambda: assert_true(abs(left_w() - (w0 + 80 - 24)) < 3))
+    vsplit.dblclick()
+    check("commit detail: a double click gives the usual width back", lambda: (
+        assert_true(abs(left_w() - w0) < 3),
+        _assert_equal(config_of(page, "state")["panes"].get("detail"), None),
+    ))
     if args.shots:
         page.screenshot(path=f"{args.shots}/blame-light.png")
         page.evaluate("() => document.documentElement.setAttribute('data-theme', 'dark')")

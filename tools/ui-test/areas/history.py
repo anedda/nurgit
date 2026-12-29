@@ -165,7 +165,7 @@ def run(env):
         expect(page.locator(".cfiles li")).to_have_count(1),
     ))
     check("history: the header copies with a labelled button and shows the hash in a box", lambda: (
-        expect(page.locator(".dhead .copyhash")).to_have_text(re.compile(r"Copy hash|Hash copied")),
+        expect(page.locator(".dhead .copyhash")).to_have_text(["Copy message", re.compile(r"Copy hash|Hash copied")]),
         expect(page.locator(".dsub code.hashchip")).to_have_count(1),
     ))
     rows_el.filter(has_text="Document how to add a language").click()
@@ -230,6 +230,12 @@ def run(env):
     ))
     page.get_by_role("button", name="Copy hash").click()
     check("history: the copy button of the header copies the full hash", lambda: _assert_equal(page.evaluate("() => navigator.clipboard.readText()"), [r for r in fixture["history"]["all"]["rows"] if r["subject"] == page.locator(".commitdetail h3").inner_text()][0]["oid"]))
+    shown = [r["oid"] for r in fixture["history"]["all"]["rows"] if r["subject"] == page.locator(".commitdetail h3").inner_text()][0]
+    page.locator(".dhead").get_by_role("button", name="Copy message").click()
+    check("history: the header copies the whole message, and says so", lambda: (
+        expect(page.locator(".dhead .copymessage")).to_have_text(re.compile("Message copied")),
+        _assert_equal(clipboard_of(page), fixture["details"][shown]["message"]),
+    ))
     rows_el.filter(has_text="Document how to add a language").click()
     rows_el.filter(has_text="Rename the changelog").click()
     page.wait_for_timeout(300)

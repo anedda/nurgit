@@ -143,8 +143,8 @@ export function saveHistorySplit(height: number | null): void {
   });
 }
 
-/** The pages with a list on the left that the user can make wider or narrower. */
-export type PaneName = "changes" | "files";
+/** The pages with a list on the left that the user can make wider or narrower (`detail`: the files of a commit, or of two compared). */
+export type PaneName = "changes" | "files" | "detail";
 
 /** The width the user gave to the list of a page (in pixels), or `null` for the usual one. */
 export function loadPaneWidth(pane: PaneName): number | null {

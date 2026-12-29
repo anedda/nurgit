@@ -73,7 +73,7 @@ pub use analysis::{
 };
 pub use blame::{blame, Blame, BlameCommit, BlameLine, MAX_BLAME_LINES};
 pub use coded::{Coded, CodedError};
-pub use commit::{commit, last_commit_message, CommitResult};
+pub use commit::{commit, last_commit_message, recent_commit_messages, CommitResult};
 pub use commit_tree::{commit_file, commit_files};
 pub use compare::{compare_commits, compare_file_diff, compare_file_diff_with, Comparison};
 pub use conflict::{

@@ -59,7 +59,6 @@ def run(env):
     page.get_by_role("button", name="Cancel").click()
 
     # Rows and blocks of the diff.
-    page.evaluate("() => { window.__F.diffs['unstaged:old.txt'] = window.__oldDiff; }")
     pick("App.tsx", "Changes")
     page.wait_for_selector(".hunkbar")
     token = fixture["diffs"]["unstaged:src/App.tsx"]["token"]
@@ -135,6 +134,7 @@ def run(env):
         expect(page.locator(".diffpane .fpath.gone")).to_have_count(1),
         expect(page.locator(".fgroup li.deleted")).to_have_count(1),
     ))
+    page.evaluate("() => { window.__F.diffs['unstaged:old.txt'] = window.__oldDiff; }")
     pick("App.tsx", "Changes")
     page.wait_for_selector(".hunkbar")
     page.get_by_role("button", name="Stage block", exact=True).first.click()
@@ -247,6 +247,40 @@ def run(env):
     view_group.get_by_role("button", name="Side by side").click()
     check("diff view: and back to side by side", lambda: (expect(page.locator(".diffbody .ul")).to_have_count(0), expect(page.locator(".diffbody .sl").first).to_be_visible()))
 
+    # A new file has nothing to put on the left: it starts in one column, whatever the usual view is.
+    one_column = lambda: (
+        expect(view_group.get_by_role("button", name="Unified")).to_have_attribute("aria-pressed", "true"),
+        expect(page.locator(".diffbody .sl")).to_have_count(0),
+        expect(page.locator(".diffbody .ul").first).to_be_visible(),
+    )
+    two_columns = lambda: (
+        expect(view_group.get_by_role("button", name="Side by side")).to_have_attribute("aria-pressed", "true"),
+        expect(page.locator(".diffbody .ul")).to_have_count(0),
+        expect(page.locator(".diffbody .sl").first).to_be_visible(),
+    )
+    pick("notes.txt", "Untracked")
+    expect(page.locator(".difftitle .fpath b")).to_have_text("notes.txt")
+    check("new file: shown in one column, and the usual view stays side by side", lambda: (
+        one_column(),
+        _assert_equal(config_of(page, 'settings')['diffView'], "split"),
+    ))
+    page.get_by_role("button", name="Stage block", exact=True).first.click()
+    check("new file: Stage block sends its rows", lambda: _assert_equal(
+        last_call("apply_rows")["rows"], list(range(len(fixture["diffs"]["unstaged:notes.txt"]["rows"])))))
+    view_group.get_by_role("button", name="Side by side").click()
+    check("new file: side by side can still be chosen", two_columns)
+    pick("docs/piano.md", "Staged")
+    expect(page.locator(".difftitle .fpath b")).to_have_text("piano.md")
+    check("new file: that choice is for that file, another new one (staged) starts in one column", one_column)
+    pick("old.txt")
+    expect(page.locator(".difftitle .fpath b")).to_have_text("old.txt")
+    check("deleted file: shown in one column too", one_column)
+    view_group.get_by_role("button", name="Side by side").click()
+    check("deleted file: side by side can still be chosen", two_columns)
+    pick("both.txt", "Staged")
+    expect(page.locator(".difftitle .fpath b")).to_have_text("both.txt")
+    check("new file: a file that is neither new nor deleted goes back to the usual view", two_columns)
+
     pick("both.txt", "Staged")
     page.wait_for_selector(".hunkbar")
     check("staged file: unstage only, nothing to discard", lambda: (
@@ -277,6 +311,38 @@ def run(env):
         expect(box.locator(".commithead")).to_contain_text("Commit"),
         expect(box.locator(".count")).to_have_text("0/72"),
     ))
+    # The last messages of the branch, to start from one of them.
+    recent = box.get_by_role("button", name="Recent")
+    recent.click()
+    items = page.locator(".ctxmenu").get_by_role("menuitem")
+    check("recent messages: the last five of the branch, by their first line, with the whole message as a tooltip", lambda: (
+        _assert_equal(last_call("recent_commit_messages")["repo"], fixture["repo"]["root"]),
+        expect(items).to_have_count(5),
+        expect(items.nth(0)).to_have_text("Newest subject"),
+        expect(items.nth(0)).to_have_attribute("title", "Newest subject\n\nNewest body"),
+        assert_true(page.locator(".ctxmenu").evaluate("e => { const r = e.getBoundingClientRect(); return r.width <= 500 && r.right <= innerWidth && r.bottom <= innerHeight; }")),
+    ))
+    if args.shots:
+        page.screenshot(path=f"{args.shots}/recent-messages.png")
+    items.nth(2).click()
+    check("recent messages: the one chosen fills the summary and the description, and nothing is committed", lambda: (
+        expect(page.locator(".ctxmenu")).to_have_count(0),
+        expect(box.get_by_label("Summary")).to_have_value("Same subject"),
+        expect(box.get_by_label("Description")).to_have_value("Second"),
+        expect(box.get_by_label("Summary")).to_be_focused(),
+        _assert_equal(calls(page, "commit"), 1),
+    ))
+    page.evaluate("() => { window.__recent = []; }")
+    recent.click()
+    check("recent messages: a branch without commits says so", lambda: (
+        expect(items).to_have_count(1),
+        expect(items).to_be_disabled(),
+        expect(items).to_have_text("No commits on this branch yet"),
+    ))
+    page.keyboard.press("Escape")
+    page.evaluate("() => { window.__recent = null; }")
+    box.get_by_label("Summary").fill("")
+    box.get_by_label("Description").fill("")
     box.get_by_label("Amend last commit").check()
     check("amend fills in the last message and warns", lambda: (
         expect(box.get_by_label("Summary")).to_have_value("Previous subject"),

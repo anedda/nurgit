@@ -170,6 +170,7 @@ window.__TAURI_INTERNALS__ = {
         return d;
       }
       case 'commit': return { oid: 'abc1234', summary: args.message.split('\\n')[0] };
+      case 'recent_commit_messages': return window.__recent || ['Newest subject\\n\\nNewest body', 'Same subject\\n\\nFirst', 'Same subject\\n\\nSecond', 'Fourth', 'L' + 'o'.repeat(200) + 'ng'];
       case 'last_commit_message': return 'Previous subject\\n\\nPrevious body';
       case 'history_load': {
         if (window.__big) {

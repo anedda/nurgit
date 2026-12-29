@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { BlameIcon, ChangesIcon, CommitIcon, CopyIcon, FolderIcon } from "../components/Icons";
 import FileStat, { totalOf } from "../components/FileStat";
 import { type CommitDetail, type CommitFile, type RefLabel } from "../api";
@@ -10,8 +11,10 @@ import BlameView, { type BlameState } from "./BlameView";
 import CommitFiles from "./CommitFiles";
 import DiffPane, { type DiffState } from "./DiffPane";
 import { type BrowserState } from "./FilesBrowser";
+import PaneSplitter from "./PaneSplitter";
 import { RefList } from "./RefChips";
 import { type ContainingState } from "./useCommitContaining";
+import { usePaneWidth } from "./usePaneWidth";
 
 export type DetailTab = "changes" | "commit" | "blame" | "files";
 
@@ -26,6 +29,10 @@ interface Props {
   /** The id that was just copied, to show the tick. */
   copied: string | null;
   onCopy: (oid: string) => void;
+  /** The message of this commit was just copied. */
+  messageCopied: boolean;
+  /** Copies the whole message: the first line and the body. */
+  onCopyMessage: () => void;
   /** Goes to a commit of the list (a parent). */
   onGoTo: (oid: string) => void;
   /** The file of the commit whose diff (or blame) is shown. */
@@ -43,11 +50,15 @@ interface Props {
 }
 
 /** What a commit is: its head (message, author, parents), the tabs, and the Commit, Changes or Blame body. */
-export default function CommitDetailPanel({ repo, detail, date, tab: dtab, onTab, copied, onCopy, onGoTo, file, onFile, onFileMenu, diff, blameState, containing, filesState, onTreeMenu }: Props) {
+export default function CommitDetailPanel({ repo, detail, date, tab: dtab, onTab, copied, onCopy, messageCopied, onCopyMessage, onGoTo, file, onFile, onFileMenu, diff, blameState, containing, filesState, onTreeMenu }: Props) {
   const t = useT();
+  /** The list of files has the same width in the Changes and Blame tabs and in the comparison of two commits. */
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const filesRef = useRef<HTMLDivElement>(null);
+  const pane = usePaneWidth("detail", bodyRef, filesRef);
   /** The files of the commit: the same column in the Changes tab and in the Blame tab. */
   const filesColumn = (
-    <div className="dleft">
+    <div className="dleft" ref={filesRef} style={pane.width === null ? undefined : { width: pane.width }}>
       <p className="muted nfiles">
         {detail.files.length === 0 ? t("hist.noFiles") : t("hist.files", { count: detail.files.length })}
         {detail.files.length > 0 && <FileStat added={totalOf(detail.files).added} removed={totalOf(detail.files).removed} />}
@@ -109,6 +120,10 @@ export default function CommitDetailPanel({ repo, detail, date, tab: dtab, onTab
       <header className="dhead">
         <div className="dtop">
           <h3 title={detail.message.split("\n")[0]}>{detail.message.split("\n")[0]}</h3>
+          <button type="button" className="copyhash copymessage" title={t("hist.copyMessage")} onClick={onCopyMessage}>
+            {messageCopied ? <span aria-hidden>✓</span> : <CopyIcon size={14} />}
+            {messageCopied ? t("hist.messageCopied") : t("menu.copyMessage")}
+          </button>
           <button type="button" className="copyhash" title={t("hist.copyHash")} onClick={() => onCopy(detail.oid)}>
             {copied === detail.oid ? <span aria-hidden>✓</span> : <CopyIcon size={14} />}
             {copied === detail.oid ? t("hist.copied") : t("hist.copyHashButton")}
@@ -156,15 +171,17 @@ export default function CommitDetailPanel({ repo, detail, date, tab: dtab, onTab
         </span>
       </div>
       {dtab === "changes" ? (
-        <div className="dbody">
+        <div className="dbody" ref={bodyRef}>
           {filesColumn}
+          <PaneSplitter pane={pane} label={t("ch.splitter")} hint={t("ch.splitterHint")} />
           <DiffPane state={diff} status={file?.status} sides={{ before: detail.parents[0]?.slice(0, 7) ?? "—", after: detail.oid.slice(0, 7) }} />
         </div>
       ) : dtab === "files" ? (
         <CommitFiles repo={repo} oid={detail.oid} files={detail.files} visible state={filesState} onMenu={(path, oid, x, y, folder) => onTreeMenu?.(path, oid, x, y, folder)} />
       ) : dtab === "blame" ? (
-        <div className="dbody">
+        <div className="dbody" ref={bodyRef}>
           {filesColumn}
+          <PaneSplitter pane={pane} label={t("ch.splitter")} hint={t("ch.splitterHint")} />
           <BlameView state={blameState} format={(seconds) => date.format(new Date(seconds * 1000))} onOpenCommit={(oid) => onGoTo(oid)} />
         </div>
       ) : (

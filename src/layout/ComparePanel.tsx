@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { compareCommits, compareFileDiff, type CommitFile, type Comparison } from "../api";
 import { describeError } from "../i18n";
 import { useT } from "../i18n/context";
@@ -8,6 +8,8 @@ import { displayPath } from "../lib/pathText";
 import { useDiffView } from "./DiffViewContext";
 import DiffPane, { type DiffState } from "./DiffPane";
 import Banner from "../components/Banner";
+import PaneSplitter from "./PaneSplitter";
+import { usePaneWidth } from "./usePaneWidth";
 
 const STATUS_CLASS: Record<string, string> = { A: "A", M: "M", D: "D", R: "R", C: "R", T: "M" };
 
@@ -19,6 +21,10 @@ export interface Picked {
 /** Two commits compared with each other: the files that differ and the diff of the chosen one. The older commit is the start. */
 export default function ComparePanel({ repo, a, b, onClose }: { repo: string; a: Picked; b: Picked; onClose: () => void }) {
   const t = useT();
+  /** The list of files has the same width in the Changes and Blame tabs and in the comparison of two commits. */
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const filesRef = useRef<HTMLDivElement>(null);
+  const pane = usePaneWidth("detail", bodyRef, filesRef);
   const { ignoreSpace } = useDiffView();
   const [result, setResult] = useState<Comparison | null>(null);
   const [file, setFile] = useState<CommitFile | null>(null);
@@ -87,8 +93,8 @@ export default function ComparePanel({ repo, a, b, onClose }: { repo: string; a:
         </div>
       </header>
       {error && <Banner kind="error" onClose={() => setError(null)}>{error}</Banner>}
-      <div className="dbody">
-        <div className="dleft">
+      <div className="dbody" ref={bodyRef}>
+        <div className="dleft" ref={filesRef} style={pane.width === null ? undefined : { width: pane.width }}>
           <p className="muted nfiles">{!result ? t("hist.loading") : result.files.length === 0 ? t("cmp.same") : t("hist.files", { count: result.files.length })}
             {result && result.files.length > 0 && <FileStat added={totalOf(result.files).added} removed={totalOf(result.files).removed} />}
           </p>
@@ -104,6 +110,7 @@ export default function ComparePanel({ repo, a, b, onClose }: { repo: string; a:
             ))}
           </ul>
         </div>
+        <PaneSplitter pane={pane} label={t("ch.splitter")} hint={t("ch.splitterHint")} />
         <DiffPane state={diff} status={file?.status} sides={result ? { before: short(result.from), after: short(result.to) } : undefined} />
       </div>
     </div>

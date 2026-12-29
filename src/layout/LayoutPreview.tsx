@@ -35,6 +35,7 @@ export default function LayoutPreview() {
               hasStaged
               onCommit={async () => false}
               loadLastMessage={async () => null}
+              loadRecentMessages={async () => []}
             />
         </div>
       </div>

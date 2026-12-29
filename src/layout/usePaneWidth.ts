@@ -6,7 +6,7 @@ const PANE_MIN = 220;
 const PANE_MIN_BESIDE = 360;
 
 /**
- * The width of the list on the left of a page (the files of the Changes page, the tree of the Files page), which the user changes by dragging the divider (or with the arrow
+ * The width of the list on the left of a page (the files of the Changes page, the tree of the Files page, the files of a commit), which the user changes by dragging the divider (or with the arrow
  * keys on it) and which is kept between runs; `null` is the usual width. `root` is the whole page, `pane` the list, `name` the page (each keeps its own width).
  */
 export function usePaneWidth(name: PaneName, root: RefObject<HTMLDivElement>, pane: RefObject<HTMLDivElement>) {

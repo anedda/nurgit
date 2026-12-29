@@ -89,5 +89,36 @@ pub fn last_commit_message(program: &str, repo: &Path) -> Result<Option<String>,
     ))
 }
 
+/// How many commits are looked at to find the recent messages: enough to skip the repeated ones, and quick on any history.
+const RECENT_COMMITS_READ: &str = "-50";
+
+/// The full messages of the last commits of the current branch, the newest first, each one once: at most `count`.
+/// Empty in a repository without commits.
+pub fn recent_commit_messages(
+    program: &str,
+    repo: &Path,
+    count: usize,
+) -> Result<Vec<String>, GitError> {
+    if !has_head(program, repo)? {
+        return Ok(Vec::new());
+    }
+    let out = run_git(
+        program,
+        Some(repo),
+        &["log", "-z", RECENT_COMMITS_READ, "--format=%B", "HEAD"],
+    )?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut messages: Vec<String> = Vec::new();
+    for message in text.split('\0').map(str::trim) {
+        if messages.len() == count {
+            break;
+        }
+        if !message.is_empty() && !messages.iter().any(|m| m == message) {
+            messages.push(message.to_string());
+        }
+    }
+    Ok(messages)
+}
+
 #[cfg(test)]
 mod tests;

@@ -99,6 +99,8 @@ fn the_status_the_staging_and_the_commit_of_a_repository() {
     assert_eq!(commit.summary, "Add new");
     let last = run(repository::last_commit_message(root(&repo), app.state())).unwrap();
     assert_eq!(last.as_deref(), Some("Add new"));
+    let recent = run(repository::recent_commit_messages(root(&repo), app.state())).unwrap();
+    assert_eq!(recent.first().map(String::as_str), Some("Add new"));
     // A change that is thrown away.
     repo.write("new.txt", "changed\n");
     let diff = run(repository::file_diff(

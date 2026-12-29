@@ -83,11 +83,14 @@ export default function HistoryView({
     return () => window.removeEventListener("keydown", onKey);
   }, [visible, detail]);
 
-  const copyOid = async (oid: string) => {
-    if (!(await copyText(oid))) return;
-    setCopied(oid);
-    window.setTimeout(() => setCopied((c) => (c === oid ? null : c)), 1200);
+  /** Copies a text and marks for a moment what was copied: an id, or the message of a commit. */
+  const copyAs = async (key: string, text: string) => {
+    if (!(await copyText(text))) return;
+    setCopied(key);
+    window.setTimeout(() => setCopied((c) => (c === key ? null : c)), 1200);
   };
+  const copyOid = (oid: string) => copyAs(oid, oid);
+  const messageKey = (oid: string) => `message:${oid}`;
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape" && (other || multi)) {
@@ -267,6 +270,8 @@ export default function HistoryView({
             onTab={setDtab}
             copied={copied}
             onCopy={(oid) => void copyOid(oid)}
+            messageCopied={copied === messageKey(detail.oid)}
+            onCopyMessage={() => void copyAs(messageKey(detail.oid), detail.message)}
             onGoTo={(oid) => void jumpTo(oid)}
             file={file}
             onFile={setFile}

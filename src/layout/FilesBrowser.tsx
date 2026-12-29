@@ -8,6 +8,7 @@ import { buildTree, byName, filterPaths, flattenTree, foldersWithMarks, formatBy
 import { copyText } from "../lib/clipboard";
 import { displayPath } from "../lib/pathText";
 import Banner from "../components/Banner";
+import PaneSplitter from "./PaneSplitter";
 import { usePaneWidth } from "./usePaneWidth";
 
 const ROW_H = 22;
@@ -347,19 +348,7 @@ export default function FilesBrowser({ source, marks, dates, canFilterMarked, vi
           </div>
         </div>
       </div>
-      <div
-        className="vsplitter"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={t("files.splitter")}
-        title={t("files.splitterHint")}
-        tabIndex={0}
-        onPointerDown={split.drag}
-        onKeyDown={split.key}
-        onDoubleClick={split.reset}
-      >
-        <span aria-hidden />
-      </div>
+      <PaneSplitter pane={split} label={t("files.splitter")} hint={t("files.splitterHint")} />
       <div className="fpreview">{pane}</div>
     </div>
   );

@@ -69,6 +69,7 @@ fn main() {
             commands::repository::apply_rows,
             commands::repository::commit,
             commands::repository::last_commit_message,
+            commands::repository::recent_commit_messages,
             commands::history::history_load,
             commands::history::history_rows,
             commands::history::history_search,

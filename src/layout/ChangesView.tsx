@@ -7,6 +7,7 @@ import { displayPath } from "../lib/pathText";
 import { MinusIcon, PlusIcon, UndoIcon } from "../components/Icons";
 import CommitBox from "./CommitBox";
 import DiffPane, { type DiffState } from "./DiffPane";
+import PaneSplitter from "./PaneSplitter";
 import { usePaneWidth } from "./usePaneWidth";
 
 interface Props {
@@ -27,6 +28,7 @@ interface Props {
   hasStaged: boolean;
   onCommit: (message: string, amend: boolean) => Promise<boolean>;
   loadLastMessage: () => Promise<string | null>;
+  loadRecentMessages: () => Promise<string[] | null>;
   /** What to show instead of the diff when the selected file is in conflict (the resolution of its blocks). */
   conflictPane?: React.ReactNode;
   /** The context menu of a file (the parent decides what it offers). */
@@ -146,6 +148,7 @@ export default function ChangesView({
   hasStaged,
   onCommit,
   loadLastMessage,
+  loadRecentMessages,
   conflictPane,
   onFileMenu,
 }: Props) {
@@ -173,21 +176,9 @@ export default function ChangesView({
             onFileMenu={onFileMenu}
           />
         ))}
-        <CommitBox hasStaged={hasStaged} busy={busy} onCommit={onCommit} loadLastMessage={loadLastMessage} />
+        <CommitBox hasStaged={hasStaged} busy={busy} onCommit={onCommit} loadLastMessage={loadLastMessage} loadRecentMessages={loadRecentMessages} />
       </div>
-      <div
-        className="vsplitter"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={t("ch.splitter")}
-        title={t("ch.splitterHint")}
-        tabIndex={0}
-        onPointerDown={pane.drag}
-        onKeyDown={pane.key}
-        onDoubleClick={pane.reset}
-      >
-        <span aria-hidden />
-      </div>
+      <PaneSplitter pane={pane} label={t("ch.splitter")} hint={t("ch.splitterHint")} />
       {selectedConflict && conflictPane ? conflictPane : <DiffPane state={diff} status={selected?.f.letter}
           fileAction={selected && !selectedConflict ? { staged: selected.staged, disabled: busy, onClick: () => (selected.staged ? onUnstage([selected.f]) : onStage([selected.f])) } : undefined}
           editable={!selectedConflict && !busy} onAction={onRowsAction} />}

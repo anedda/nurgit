@@ -5,7 +5,7 @@ import { useT } from "../i18n/context";
 import { segments } from "../lib/segments";
 import { rowLines } from "../lib/unifiedRows";
 import FileStat from "../components/FileStat";
-import { CONTEXT_CHOICES } from "../lib/settingsModel";
+import { CONTEXT_CHOICES, type DiffView } from "../lib/settingsModel";
 import { ExpandIcon, IgnoreSpaceIcon, MinusIcon, PlusIcon, SplitViewIcon, UndoIcon, UnifiedViewIcon, WrapIcon } from "../components/Icons";
 import { useDiffView } from "./DiffViewContext";
 
@@ -78,10 +78,9 @@ function UnifiedRow({ row, edit }: { row: Row; edit: Edit | null }) {
   );
 }
 
-/** The two ways to see a diff, side by side or in one column; the choice is for every diff. */
-function ViewSwitch() {
+/** The two ways to see a diff, side by side or in one column. */
+function ViewSwitch({ view, setView }: { view: DiffView; setView: (view: DiffView) => void }) {
   const t = useT();
-  const { view, setView } = useDiffView();
   return (
     <div className="viewseg" role="group" aria-label={t("diff.viewLabel")}>
       <button type="button" aria-pressed={view === "split"} onClick={() => setView("split")}>
@@ -187,7 +186,9 @@ export default function DiffPane({
   onAction?: (action: LineAction, rows: number[], token: string) => void;
 }) {
   const t = useT();
-  const { view, ignoreSpace, wrap, context } = useDiffView();
+  const { view: usualView, setView: setUsualView, ignoreSpace, wrap, context } = useDiffView();
+  /** The view chosen by hand for a new or deleted file: it holds for that file only, and the usual one stays as it is. */
+  const [oneSidedView, setOneSidedView] = useState<{ path: string; view: DiffView } | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   // A new comparison (after any change of the file) means new row numbers: the old selection is meaningless.
   const token = state.kind === "ready" && state.diff.kind === "text" ? state.diff.token : null;
@@ -235,6 +236,10 @@ export default function DiffPane({
           return next;
         });
       const folds = foldable(diff.rows, context);
+      // A new file has nothing on the left and a deleted one nothing on the right: side by side would be half empty, so they start in one column.
+      const oneSided = diff.rows.every((row) => !row.left) || diff.rows.every((row) => !row.right);
+      const view = !oneSided ? usualView : oneSidedView?.path === path ? oneSidedView.view : "unified";
+      const setView = oneSided ? (v: DiffView) => setOneSidedView({ path, view: v }) : setUsualView;
       // Rows inside a fold: not drawn when it is closed (its first row draws the bar), drawn when open.
       const hidden = new Set<number>();
       for (const [from, to] of folds) if (!opened.has(from)) for (let k = from + 1; k < to; k++) hidden.add(k);
@@ -263,7 +268,7 @@ export default function DiffPane({
       switcher = (
         <>
           <DiffOptions />
-          <ViewSwitch />
+          <ViewSwitch view={view} setView={setView} />
         </>
       );
       if (editable && ignoreSpace) summary = <>{summary}<span className="muted">{t("diff.readOnlySpace")}</span></>;
