@@ -471,3 +471,83 @@ fn the_pages_of_the_analysis() {
     ))
     .is_ok());
 }
+
+#[test]
+fn submodules_reach_the_right_functions() {
+    let app = app();
+    let repo = TestRepo::linear(1);
+    assert!(run(submodules::submodules_list(root(&repo), app.state()))
+        .unwrap()
+        .is_empty());
+    let none = || "libs/none".to_string();
+    assert_eq!(
+        code(run(submodules::submodule_update(
+            root(&repo),
+            Some(none()),
+            app.state(),
+            app.state()
+        ))),
+        "err.submodule.unknown"
+    );
+    assert_eq!(
+        code(run(submodules::submodule_advance(
+            root(&repo),
+            none(),
+            app.state(),
+            app.state()
+        ))),
+        "err.submodule.unknown"
+    );
+    assert_eq!(
+        code(run(submodules::submodule_sync(
+            root(&repo),
+            none(),
+            app.state()
+        ))),
+        "err.submodule.unknown"
+    );
+    assert_eq!(
+        code(run(submodules::submodule_remove(
+            root(&repo),
+            none(),
+            app.state()
+        ))),
+        "err.submodule.unknown"
+    );
+    // The address first and the folder second: here only the folder is wrong.
+    assert_eq!(
+        code(run(submodules::submodule_add(
+            root(&repo),
+            "https://example.invalid/x.git".into(),
+            "../out".into(),
+            app.state(),
+            app.state()
+        ))),
+        "err.submodule.path"
+    );
+}
+
+#[test]
+fn a_push_to_a_chosen_branch_keeps_its_arguments_in_order() {
+    let app = app();
+    let repo = TestRepo::linear(1);
+    let push = |branch: &str, remote: &str, target: &str| {
+        code(run(network::remote_push_to(
+            root(&repo),
+            branch.into(),
+            remote.into(),
+            target.into(),
+            false,
+            app.state(),
+            app.state(),
+        )))
+    };
+    assert_eq!(push("main", "nowhere", "main"), "err.remote.missing");
+    repo.git(&["remote", "add", "origin", "/nonexistent/x"]);
+    assert_eq!(push("missing", "origin", "main"), "err.branch.missing");
+    assert_eq!(push("main", "origin", "-x"), "err.ref.invalidName");
+    assert_eq!(
+        run(network::remote_push_target(root(&repo), app.state())).unwrap(),
+        None
+    );
+}

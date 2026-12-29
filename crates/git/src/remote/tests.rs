@@ -600,3 +600,114 @@ fn only_an_existing_remote_branch_can_be_followed_and_only_an_existing_branch_fo
     // Stopping what does not follow anything is told, not ignored.
     assert_eq!(code_of("topic", None), "err.upstream.none");
 }
+
+#[test]
+fn any_branch_is_pushed_to_the_branch_and_remote_that_are_chosen() {
+    let s = Setup::new();
+    let second = tempfile::tempdir().unwrap();
+    git_in(second.path(), &["init", "-q", "--bare", "-b", "main"]);
+    let url = second.path().to_string_lossy().into_owned();
+    add_remote("git", s.local.path(), "backup", &url).unwrap();
+    // A branch that is not the current one, with a commit of its own.
+    s.local.git(&["switch", "-q", "-c", "work"]);
+    s.local.write("work.txt", "work\n");
+    let work = s.local.commit_all("work");
+    s.local.git(&["switch", "-q", "main"]);
+
+    let net = Net::default();
+    push_to(
+        "git",
+        s.local.path(),
+        "work",
+        "backup",
+        "team/work",
+        false,
+        &net,
+    )
+    .unwrap();
+    assert_eq!(git_in(second.path(), &["rev-parse", "team/work"]), work);
+    let (follows, _) = s.local.git_status(&["config", "branch.work.remote"]);
+    assert!(!follows, "it was not asked to follow it");
+
+    push_to("git", s.local.path(), "work", "origin", "work2", true, &net).unwrap();
+    assert_eq!(s.server("work2"), work);
+    let up = s
+        .local
+        .git(&["rev-parse", "--abbrev-ref", "work@{upstream}"]);
+    assert_eq!(up.trim(), "origin/work2");
+    assert_ne!(s.server("main"), work, "main was not touched");
+}
+
+#[test]
+fn a_push_to_a_branch_with_other_commits_is_refused() {
+    let s = Setup::new();
+    let other = s.other();
+    other.write("theirs.txt", "theirs\n");
+    other.commit_all("theirs");
+    push("git", other.path(), None, false, &Net::default()).unwrap();
+    s.local.git(&["switch", "-q", "-c", "work"]);
+    s.local.write("mine.txt", "mine\n");
+    s.local.commit_all("mine");
+    let to = |branch: &str, remote: &str, target: &str| {
+        let r = push_to(
+            "git",
+            s.local.path(),
+            branch,
+            remote,
+            target,
+            true,
+            &Net::default(),
+        );
+        code(r.unwrap_err())
+    };
+    assert_eq!(to("work", "origin", "main"), "err.push.targetRejected");
+    assert_eq!(s.server("main"), head(&other));
+    assert_eq!(to("nope", "origin", "main"), "err.branch.missing");
+    assert_eq!(to("work", "nope", "main"), "err.remote.missing");
+    for bad in ["", "-x", "a b", "a:b"] {
+        assert_eq!(to("work", "origin", bad), "err.ref.invalidName", "{bad:?}");
+    }
+}
+
+#[test]
+fn where_the_push_goes_is_the_same_name_unless_git_is_set_otherwise() {
+    let s = Setup::new();
+    let target = || push_target("git", s.local.path()).unwrap();
+    assert_eq!(target().as_deref(), Some("origin/main"));
+    s.local.git(&["switch", "-q", "-c", "work"]);
+    assert_eq!(target(), None);
+    s.local
+        .git(&["branch", "-q", "--set-upstream-to=origin/main"]);
+    s.local.write("work.txt", "work\n");
+    let work = s.local.commit_all("work");
+    for (setting, says, branch) in [
+        ("simple", "origin/work", "work"),
+        ("upstream", "origin/main", "main"),
+    ] {
+        s.local.git(&["config", "push.default", setting]);
+        assert_eq!(target().as_deref(), Some(says));
+        // What is said is what the push does.
+        push("git", s.local.path(), None, false, &Net::default()).unwrap();
+        assert_eq!(s.server(branch), work, "{setting}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_push_that_the_server_refuses_says_why_and_not_its_progress() {
+    use std::os::unix::fs::PermissionsExt;
+    let s = Setup::new();
+    let hook = s.bare.path().join("hooks/pre-receive");
+    std::fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    std::fs::write(&hook, "#!/bin/sh\necho 'the file is too big' >&2\nexit 1\n").unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    for i in 0..30 {
+        s.local.write(&format!("f{i}.txt"), &format!("{i}\n"));
+    }
+    s.local.commit_all("many");
+    let e = push("git", s.local.path(), None, false, &Net::default()).unwrap_err();
+    let said = e.coded().params["stderr"].to_string();
+    assert!(said.contains("the file is too big"), "{said}");
+    assert!(said.contains("pre-receive hook declined"), "{said}");
+    assert!(!said.contains("objects") && !said.contains('%'), "{said}");
+}

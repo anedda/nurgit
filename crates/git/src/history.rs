@@ -14,6 +14,7 @@ use crate::file_diff::{blob, compare_with, FileDiff, Side};
 use crate::pathbytes::{encode, spec};
 use crate::runner::{run_git, run_git_input, GitError};
 use crate::stage::has_head;
+use crate::submodule::tree_change;
 use nurgit_diff::Whitespace;
 
 /// Which commits to list.
@@ -596,11 +597,18 @@ pub fn commit_file_diff_with(
             program,
             repo,
             spec(&format!("{p}:"), orig_path.unwrap_or(path)),
-        )?,
-        None => Side::Missing,
+        ),
+        None => Ok(Side::Missing),
     };
-    let right = blob(program, repo, spec(&format!("{oid}:"), path))?;
-    compare_with(left, right, whitespace)
+    let right = blob(program, repo, spec(&format!("{oid}:"), path));
+    // A submodule has no file to read: its commit is not an object of this repository.
+    let readable = |s: &Result<Side, GitError>| matches!(s, Ok(Side::Bytes(_) | Side::TooLarge(_)));
+    if !(readable(&left) && readable(&right)) {
+        if let Some(diff) = tree_change(program, repo, parent.as_deref(), oid, path, orig_path)? {
+            return Ok(diff);
+        }
+    }
+    compare_with(left?, right?, whitespace)
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@ use std::ffi::OsStr;
 use std::fmt;
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread;
@@ -28,6 +28,41 @@ pub(crate) fn refused(code: &'static str, detail: impl Into<String>) -> GitError
 /// The text of what git printed (anything that is not UTF-8 is replaced).
 pub(crate) fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+/// What git said on its error output, without the lines of its progress ("Writing objects: 7% (20/264)", rewritten at every step with
+/// a carriage return): they are hundreds, and the reason of the failure is after them.
+fn without_progress(stderr: &str) -> String {
+    let is_progress = |line: &str| {
+        let line = line.strip_prefix("remote: ").unwrap_or(line);
+        if line.starts_with("Delta compression using ")
+            || line.starts_with("Enumerating objects: ")
+            || (line.starts_with("Total ") && line.contains("(delta "))
+        {
+            return true;
+        }
+        line.split_once(": ").is_some_and(|(_, rest)| {
+            let rest = rest.trim_start();
+            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+            digits > 0 && rest[digits..].starts_with("% (")
+        })
+    };
+    // The lines of the server end with a code that clears the rest of the line of a terminal.
+    let lines: Vec<&str> = stderr
+        .split(['\n', '\r'])
+        .map(|l| l.trim_end_matches("\u{1b}[K").trim_end())
+        .filter(|l| !l.is_empty() && *l != "remote:" && !is_progress(l))
+        .collect();
+    if lines.is_empty() {
+        // Nothing else was said: the last step at least tells how far it got.
+        return stderr
+            .trim()
+            .rsplit(['\n', '\r'])
+            .next()
+            .unwrap_or_default()
+            .to_string();
+    }
+    lines.join("\n").trim().to_string()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -285,6 +320,42 @@ impl Lines {
     }
 }
 
+/// Stops git and the programs it started (it has a process group of its own, see `exec_run`). They are asked to end first, so that git
+/// takes away its lock files and what it had half made; after a moment they are killed.
+#[cfg(unix)]
+fn stop_tree(child: &mut Child) {
+    let group = -(child.id() as libc::pid_t);
+    // SAFETY: `kill` only takes numbers. The child was not waited for yet, so its id is still its own.
+    unsafe { libc::kill(group, libc::SIGTERM) };
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        if !matches!(child.try_wait(), Ok(None)) {
+            return;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    // SAFETY: as above.
+    unsafe { libc::kill(group, libc::SIGKILL) };
+    let _ = child.wait();
+}
+
+#[cfg(not(unix))]
+fn stop_tree(child: &mut Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &child.id().to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .status();
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 #[allow(clippy::too_many_arguments)]
 fn exec_run<S: AsRef<OsStr>>(
     program: &str,
@@ -321,6 +392,13 @@ fn exec_run<S: AsRef<OsStr>>(
         // No console window flashing up for every command.
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    // An operation that can be stopped has a process group of its own: git starts other programs (`git submodule` one for each
+    // download) and they must stop with it.
+    #[cfg(unix)]
+    if cancel.is_some() {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
     }
     let mut child = cmd.spawn().map_err(|_| GitError::NotFound {
         program: program.to_string(),
@@ -386,8 +464,7 @@ fn exec_run<S: AsRef<OsStr>>(
 
     let status = loop {
         if cancel.is_some_and(|c| c.is_cancelled()) {
-            let _ = child.kill();
-            let _ = child.wait();
+            stop_tree(&mut child);
             // The reader threads are not joined: a process started by git (a hook, an alias) can still hold
             // the pipes open after git is gone, and waiting for it would defeat the cancellation.
             // The threads end by themselves when the pipes close.
@@ -423,7 +500,7 @@ fn exec_run<S: AsRef<OsStr>>(
     } else {
         Err(GitError::Failed {
             code: status.code(),
-            stderr: String::from_utf8_lossy(&stderr).trim().to_string(),
+            stderr: without_progress(&text(&stderr)),
         })
     }
 }
@@ -550,6 +627,24 @@ mod tests {
         assert!(!marker.exists(), "the repository started a program");
     }
 
+    #[test]
+    fn the_progress_is_not_part_of_an_error() {
+        let said = "Enumerating objects: 264, done.\nCounting objects:   0% (1/264)\rCounting objects: 100% (264/264), done.\n\
+            Delta compression using up to 4 threads\nWriting objects:  21% (58/264), 70.16 MiB | 625.00 KiB/s\r\
+            Writing objects: 100% (264/264), 90.00 MiB | 1.00 MiB/s, done.\nTotal 264 (delta 3), reused 0 (delta 0), pack-reused 0\n\
+            remote: Resolving deltas: 100% (3/3), done.\u{1b}[K\nremote: \u{1b}[K\nremote: error: File a.bin is 120.00 MB\u{1b}[K\n\
+            To https://example.invalid/r.git\n ! [remote rejected] main -> main (pre-receive hook declined)\n";
+        assert_eq!(
+            without_progress(said),
+            "remote: error: File a.bin is 120.00 MB\nTo https://example.invalid/r.git\n ! [remote rejected] main -> main (pre-receive hook declined)"
+        );
+        assert_eq!(without_progress("fatal: a: 7 files\n"), "fatal: a: 7 files");
+        assert_eq!(
+            without_progress("Writing objects: 1% (1/9)\rWriting objects: 2% (2/9)"),
+            "Writing objects: 2% (2/9)"
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn cancelling_stops_the_process() {
@@ -571,6 +666,29 @@ mod tests {
         t.join().unwrap();
         assert_eq!(r, Err(GitError::Cancelled));
         assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cancelling_stops_what_git_started_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = dir.path().join("still-running");
+        let token = CancelToken::new();
+        let stopper = token.clone();
+        let t = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(200));
+            stopper.cancel();
+        });
+        // The shell, and a program it starts in the background: neither may outlive the operation.
+        let alias = format!(
+            "alias.slow=!(sleep 1; touch '{}') & sleep 30",
+            marker.display()
+        );
+        let r = run_git_cancellable("git", Some(dir.path()), &["-c", &alias, "slow"], &token);
+        t.join().unwrap();
+        assert_eq!(r, Err(GitError::Cancelled));
+        thread::sleep(Duration::from_millis(1500));
+        assert!(!marker.exists(), "a program started by git went on");
     }
 
     #[test]

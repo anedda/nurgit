@@ -124,7 +124,7 @@ def run(env):
         expect(page.locator(".dtabs .keys kbd")).to_have_text(["Ctrl 1", "Ctrl 2", "Ctrl 3", "Ctrl 4"]),
     ))
     # The divider between the list and the panel.
-    split = page.locator(".splitter")
+    split = page.locator(".history .splitter")
     h0 = page.locator(".commitlist").evaluate("e => e.getBoundingClientRect().height")
     sb = split.bounding_box()
     page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] / 2)

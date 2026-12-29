@@ -144,21 +144,91 @@ def run(env):
         _assert_equal(last_call("apply_rows")["token"], token),
         _assert_equal(last_call("apply_rows")["path"], "src/App.tsx"),
     ))
-    page.locator(".sl.changed input[type=checkbox]").first.check()
-    check("picking a row shows the count and the actions", lambda: (
-        expect(page.locator(".pickbar")).to_contain_text("1 line selected"),
-        expect(page.get_by_role("button", name="Stage selected", exact=True)).to_be_visible(),
-        expect(page.get_by_role("button", name="Discard selected")).to_be_visible(),
+    body = page.locator(".diffbody")
+    bar = page.locator(".pickbar")
+    changed = [i for i, r in enumerate(fixture["diffs"]["unstaged:src/App.tsx"]["rows"]) if r["kind"] != "equal"]
+    row = lambda i: body.locator(f"[data-row='{i}']")
+    picked_rows = lambda: body.locator("[data-row]:has(.picked)").evaluate_all("els => els.map(e => Number(e.dataset.row))")
+    check("lines: there are no boxes, and nothing shows until something is selected", lambda: (
+        expect(body.locator("input")).to_have_count(0),
+        expect(bar).to_have_count(0),
+    ))
+
+    def drag(a, b):
+        """Selects text with the mouse from the row `a` to the row `b`, in the right column."""
+        row(a).scroll_into_view_if_needed()
+        p, q = (row(i).locator(".sl code").nth(1).bounding_box() for i in (a, b))
+        page.mouse.move(p["x"] + (10 if a <= b else 60), p["y"] + p["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(q["x"] + (60 if a <= b else 10), q["y"] + q["height"] / 2, steps=6)
+        page.mouse.up()
+    first, last = changed[0], changed[-1]
+    drag(first, last)
+    check("lines: selecting text picks the changed rows it goes over, and not the unchanged ones", lambda: (
+        expect(bar).to_be_visible(),
+        _assert_equal(picked_rows(), changed),
+        expect(bar.get_by_role("button")).to_have_text([f"Stage {len(changed)} line" + ("s" if len(changed) > 1 else ""), "Discard"]),
+        assert_true(page.evaluate("() => window.getSelection().toString().length") > 0),
     ))
     if args.shots:
         page.locator(".commitbox").get_by_label("Summary").fill("Rename the main element")
-        page.get_by_role("button", name="Stage selected", exact=True).scroll_into_view_if_needed()
         page.screenshot(path=f"{args.shots}/workspace-m2-light.png")
         page.locator(".commitbox").get_by_label("Summary").fill("")
-    page.get_by_role("button", name="Stage selected", exact=True).click()
-    check("Stage selected sends only the picked rows", lambda: _assert_equal(len(last_call("apply_rows")["rows"]), 1))
+    check("lines: writing the message of the commit does not lose what is picked", lambda: _assert_equal(picked_rows(), changed))
+    row(first).locator(".sl code").nth(1).click()
+    check("lines: a click on the text takes it away", lambda: (expect(bar).to_have_count(0), _assert_equal(picked_rows(), [])))
+    drag(last, first)
+    check("lines: drawn upwards it picks the same rows", lambda: (expect(bar).to_be_visible(), _assert_equal(picked_rows(), changed)))
+    page.keyboard.press("Escape")
+    check("lines: Escape takes it away, with the selection of the text", lambda: (
+        expect(bar).to_have_count(0),
+        _assert_equal(page.evaluate("() => window.getSelection().toString()"), ""),
+    ))
+    page.keyboard.press("Control+a")
+    check("lines: selecting the whole page is not a choice of lines", lambda: expect(bar).to_have_count(0))
+    page.evaluate("() => window.getSelection().removeAllRanges()")
+
+    # In the block of added lines 8–11 the last one is blank.
+    row(changed[1]).locator(".sl code").nth(1).click(click_count=3)
+    check("lines: a triple click picks that line, not the next one", lambda: (expect(bar).to_be_visible(), _assert_equal(picked_rows(), [changed[1]])))
+    bars = page.locator(".hunkbar").count()
+    page.evaluate("() => { window.__hold = true; }")
+    page.locator(".toolbar .tool", has_text="Fetch").click()
+    check("lines: while an operation runs the actions are off, and nothing moves or is lost", lambda: (
+        expect(bar.get_by_role("button", name="Stage 1 line")).to_be_disabled(),
+        expect(page.get_by_role("button", name="Stage block", exact=True).first).to_be_disabled(),
+        expect(page.locator(".hunkbar")).to_have_count(bars),
+        _assert_equal(picked_rows(), [changed[1]]),
+    ))
+    page.evaluate("() => { window.__hold = false; }")
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    check("lines: and on again when it ends", lambda: expect(bar.get_by_role("button", name="Stage 1 line")).to_be_enabled())
+    page.keyboard.press("Escape")
+
+    number = lambda i: row(i).locator(".ln").last
+    number(first).click()
+    check("lines: a click on a number picks that row", lambda: _assert_equal(picked_rows(), [first]))
+    number(last).click(modifiers=["Shift"])
+    check("lines: Shift+click goes up to there", lambda: _assert_equal(picked_rows(), changed))
+    number(first).click(modifiers=["Control"])
+    check("lines: Ctrl+click takes one away", lambda: _assert_equal(picked_rows(), changed[1:]))
+    number(first).click()
+    number(first).click()
+    check("lines: a second click on the only one leaves none", lambda: _assert_equal(picked_rows(), []))
+    box = body.get_by_role("checkbox", name="Select this change").first
+    box.focus()
+    box.press(" ")
+    check("lines: the keyboard picks from the numbers, too", lambda: (
+        expect(box).to_have_attribute("aria-checked", "true"),
+        _assert_equal(picked_rows(), [first]),
+    ))
+    bar.get_by_role("button", name="Stage 1 line").click()
+    check("lines: Stage sends only the picked rows", lambda: (
+        _assert_equal(last_call("apply_rows")["action"], "stage"),
+        _assert_equal(last_call("apply_rows")["rows"], [first]),
+    ))
     n_rows = calls(page, "apply_rows")
-    page.get_by_role("button", name="Discard selected").click()
+    bar.get_by_role("button", name="Discard").click()
     check("discarding rows asks first", lambda: (
         expect(page.get_by_role("alertdialog")).to_contain_text("App.tsx"),
         _assert_equal(calls(page, "apply_rows"), n_rows),
@@ -218,7 +288,7 @@ def run(env):
     check("diff options: ignoring spaces asks for the diff again, with the rule, and stops the staging by lines", lambda: (
         page.wait_for_function("(n) => window.__calls.filter(x => x[0] === 'file_diff').length > n", arg=before_ws),
         _assert_equal(last_call("file_diff")["whitespace"], "all"),
-        expect(page.locator(".diffbody input[type=checkbox]")).to_have_count(0),
+        expect(page.locator(".diffbody [role=checkbox]")).to_have_count(0),
         expect(page.locator(".hunkbar")).to_have_count(0),
         expect(page.locator(".difftitle")).to_contain_text("Spaces are ignored"),
     ))
@@ -229,16 +299,16 @@ def run(env):
     ))
     check("diff view: the blocks keep their bars and every changed row can be picked once", lambda: (
         expect(page.locator(".hunkbar")).to_have_count(len(hunks)),
-        expect(page.locator(".diffbody .ul input[type=checkbox]")).to_have_count(n_picks),
+        expect(page.locator(".diffbody .ul [role=checkbox]")).to_have_count(n_picks),
     ))
-    page.locator(".diffbody .ul.del input[type=checkbox]").first.check()
+    page.locator(".diffbody .ul.del .ln").first.click()
     check("diff view: picking a row in Unified selects the whole row (both of its lines)", lambda: (
-        expect(page.locator(".pickbar")).to_contain_text("1 line selected"),
+        expect(page.locator(".pickbar")).to_contain_text("Stage 1 line"),
         expect(page.locator(".diffbody .ul.picked").first).to_be_visible(),
     ))
     n_rows2 = calls(page, "apply_rows")
-    page.get_by_role("button", name="Stage selected", exact=True).click()
-    check("diff view: Stage selected from Unified sends the row, as in side by side", lambda: (
+    page.locator(".pickbar").get_by_role("button", name="Stage 1 line").click()
+    check("diff view: Stage of the lines from Unified sends the row, as in side by side", lambda: (
         _assert_equal(calls(page, "apply_rows"), n_rows2 + 1),
         _assert_equal(len(last_call("apply_rows")["rows"]), 1),
     ))
@@ -287,6 +357,8 @@ def run(env):
         expect(page.get_by_role("button", name="Unstage block").first).to_be_visible(),
         expect(page.get_by_role("button", name="Discard block")).to_have_count(0),
     ))
+    page.locator(".diffbody [role=checkbox]").first.click()
+    check("staged file: the lines selected can only be unstaged", lambda: expect(page.locator(".pickbar button")).to_have_text(["Unstage 1 line"]))
     pick("logo.bin", "Untracked")
     check("binary file: no row controls", lambda: expect(page.locator(".hunkbar")).to_have_count(0))
 
@@ -381,7 +453,7 @@ def run(env):
 
     # The bar of a long list takes its own room: an overlay bar (WebKitGTK) was drawn over the buttons at the right edge of
     # a row. The test browser hides its bars, so what is checked is the rule that gives the bar its width.
-    bar = page.evaluate("() => getComputedStyle(document.querySelector('.filepane'), '::-webkit-scrollbar').width")
+    bar = page.evaluate("() => getComputedStyle(document.querySelector('.filelists'), '::-webkit-scrollbar').width")
     check("changes list: its scrollbar is styled, so it takes its own room and does not cover the row buttons", lambda: _assert_equal(bar, "12px"))
 
     # The divider between the list of files and the diff.
@@ -413,6 +485,68 @@ def run(env):
         assert_true(abs(page.locator(".filepane").evaluate("e => e.getBoundingClientRect().width") - w0) < 3),
         _assert_equal(config_of(page, 'state')['panes'].get('changes'), None),
     ))
+
+    # The sections: always there, each can be closed, the commit box always in sight.
+    group = lambda key: page.locator(f'.fgroup[data-group="{key}"]')
+    head = lambda title: page.get_by_role("button", name=f"Show or hide {title}", exact=True)
+    saved_status = page.evaluate("() => JSON.stringify(window.__status || null)")
+    page.evaluate("""() => { const s = JSON.parse(JSON.stringify(window.__status || window.__F.status));
+        s.entries = Array.from({ length: 60 }, (_, i) => ({ path: `many/f${String(i).padStart(2, '0')}.txt`, origPath: null, index: null, worktree: null, conflict: null, untracked: true, submodule: false }));
+        window.__status = s; }""")
+    page.keyboard.press("F5")
+    check("sections: empty ones stay, with 0, a word and their button off; no conflicts, no section for them", lambda: (
+        expect(page.locator(".fgroup h3")).to_have_text(["Staged 0", "Changes 0", "Untracked 60"]),
+        expect(group("staged").locator(".nochanges")).to_have_text("Nothing staged"),
+        expect(group("staged").get_by_role("button", name="Unstage all")).to_be_disabled(),
+        expect(group("untracked").get_by_role("button", name="Stage all")).to_be_enabled(),
+    ))
+    check("sections: with a long list the commit box is in sight, and only the lists scroll", lambda: (
+        expect(page.locator(".commitbox").get_by_role("button", name="Commit", exact=True)).to_be_in_viewport(ratio=1),
+        assert_true(page.locator(".filelists").evaluate("e => e.scrollHeight > e.clientHeight")),
+    ))
+    head("Untracked").click()
+    check("sections: a closed one keeps its number and its button, and it is remembered", lambda: (
+        expect(group("untracked").locator("li")).to_have_count(0),
+        expect(group("untracked").locator(".count")).to_have_text("60"),
+        expect(group("untracked").get_by_role("button", name="Stage all")).to_be_enabled(),
+        _assert_equal(config_of(page, 'state')['changesClosed'], ["untracked"]),
+    ))
+    head("Untracked").click()
+    expect(group("untracked").locator("li")).to_have_count(60)
+    page.locator(".commitbox").get_by_label("Summary").fill("Half written")
+    head("Commit").click()
+    check("sections: the commit box closes to its title, with what was being written", lambda: (
+        expect(page.locator(".commitbox textarea")).to_have_count(0),
+        expect(page.locator(".commithead")).to_contain_text("Half written"),
+        expect(page.locator(".filepane .splitter")).to_have_count(0),
+    ))
+    head("Commit").click()
+    check("sections: and opens again with it", lambda: expect(page.locator(".commitbox").get_by_label("Summary")).to_have_value("Half written"))
+    page.locator(".commitbox").get_by_label("Summary").fill("")
+    height = lambda sel: page.locator(sel).evaluate("e => e.getBoundingClientRect().height")
+    hsplit = page.locator(".filepane .splitter")
+    h0, d0 = height(".commitbox"), height(".commitbox textarea")
+    hb = hsplit.bounding_box()
+    x, y = hb["x"] + hb["width"] / 2, hb["y"] + hb["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 90, steps=4)
+    page.mouse.up()
+    check("sections: dragging the line above the commit gives room to the description, and it is remembered", lambda: (
+        assert_true(abs(height(".commitbox") - (h0 + 90)) < 3),
+        assert_true(abs(height(".commitbox textarea") - (d0 + 90)) < 3),
+        assert_true(abs(config_of(page, 'state')['commitHeight'] - (h0 + 90)) < 3),
+    ))
+    if args.shots:
+        page.screenshot(path=f"{args.shots}/changes-sections.png")
+    hsplit.dblclick()
+    check("sections: a double click gives the usual height back", lambda: (
+        assert_true(abs(height(".commitbox") - h0) < 3),
+        _assert_equal(config_of(page, 'state').get('commitHeight'), None),
+    ))
+    page.evaluate("(s) => { window.__status = JSON.parse(s) || undefined; }", saved_status)
+    page.keyboard.press("F5")
+    expect(group("staged").locator("li").first).to_be_visible()
 
     # The number of changed files on the tab has the blue of the numbers of Push and Pull.
     tab_count = page.locator(".viewtabs:not(.dtabs)").get_by_role("tab", name="Changes").locator(".count")

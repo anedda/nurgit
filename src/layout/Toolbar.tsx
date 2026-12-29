@@ -73,7 +73,9 @@ interface Props {
   onFetch?: () => void;
   onPull?: () => void;
   onPush?: () => void;
-  /** The arrow next to Push opens a menu under it: Push and Force push. */
+  /** What the pointer over Push says, when there is more to say than usual (where it goes). */
+  pushTitle?: string;
+  /** The arrow next to Push opens a menu under it: Push, Push to and Force push. */
   onPushMenu?: (x: number, y: number) => void;
   hasRemote?: boolean;
   /** A fetch, pull or push is running: Cancel shows. */
@@ -82,7 +84,7 @@ interface Props {
 }
 
 /** The action bar of a repository (the tabs are in `TabBar`). */
-export default function Toolbar({ branch, actionsEnabled, onRefresh, onTerminal, onGitLog, onStash, onBranch, onBranchMenu, onFetch, onPull, onPush, onPushMenu, hasRemote = true, networkBusy = false, onCancelNetwork }: Props) {
+export default function Toolbar({ branch, actionsEnabled, onRefresh, onTerminal, onGitLog, onStash, onBranch, onBranchMenu, onFetch, onPull, onPush, pushTitle, onPushMenu, hasRemote = true, networkBusy = false, onCancelNetwork }: Props) {
   const t = useT();
   const soon = actionsEnabled ? undefined : t("tb.soon");
   const label = branch ? (branch.detached ? `${t("tb.detached")} ${branch.shortOid ?? ""}`.trim() : (branch.name ?? "")) : "";
@@ -116,7 +118,7 @@ export default function Toolbar({ branch, actionsEnabled, onRefresh, onTerminal,
         {(["fetch", "pull", "push"] as const).map((kind) => {
           const handler = { fetch: onFetch, pull: onPull, push: onPush }[kind];
           const on = !!handler && hasRemote && !networkBusy;
-          const title = !handler ? soon : !hasRemote ? t("tb.noRemote") : t(`tb.${kind}Title`);
+          const title = !handler ? soon : !hasRemote ? t("tb.noRemote") : (kind === "push" && pushTitle) || t(`tb.${kind}Title`);
           return (
             <ToolButton
               key={kind}

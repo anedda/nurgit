@@ -8,6 +8,7 @@ pub mod merge;
 pub mod network;
 pub mod refs;
 pub mod repository;
+pub mod submodules;
 
 #[cfg(test)]
 mod wiring_tests;

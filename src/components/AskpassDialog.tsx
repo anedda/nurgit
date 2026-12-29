@@ -27,7 +27,7 @@ export default function AskpassDialog({ request, onAnswer }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onAnswer]);
   return (
-    <div className="modalback">
+    <div className="modalback ask">
       <form
         className="modal prompt"
         role="dialog"

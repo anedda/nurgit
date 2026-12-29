@@ -51,8 +51,7 @@
 .rowbtn.danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--del-fg) 30%, var(--bg));
 }
-.rowbtn:disabled,
-.pickbar button:disabled {
+.rowbtn:disabled {
   opacity: 0.45;
 }
 .banner.info {
@@ -64,20 +63,25 @@
   font-size: var(--fs-sm);
 }
 
-/* Picking rows: a checkbox column, and a bar over each block. */
+/* Picking rows: their text is selected, or their numbers clicked; what can be done with them shows next to them. */
 .rowwrap {
   display: block;
+  position: relative;
 }
-.sl.editable {
-  grid-template-columns: 24px 44px minmax(0, 1fr) 44px minmax(0, 1fr);
+.canpick .ln {
+  cursor: pointer;
 }
-.sl .pick {
-  display: grid;
-  place-items: center;
+.canpick .editable .ln:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
-.sl.picked {
-  outline: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
-  outline-offset: -1px;
+.canpick .ln:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.picked .ln {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .hunkbar {
   display: flex;
@@ -99,31 +103,26 @@
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-.pickbar button {
-  white-space: nowrap;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--fs-xs);
-  line-height: 18px;
-  cursor: default;
-}
-.pickbar button.danger,
 .modal button.danger {
   color: var(--del-fg);
 }
 .pickbar {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 16px;
+  z-index: 5;
   display: flex;
-  gap: 8px;
-  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  font-family: var(--ui, inherit);
 }
-.pickbar .link {
-  border: 0;
-  background: transparent;
-  color: var(--accent);
+.pickbar.above {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .modalback {
@@ -133,6 +132,10 @@
   place-items: center;
   background: rgba(0, 0, 0, 0.35);
   z-index: 10;
+}
+/* The question of git (a password) is above every other dialog, panel and menu: the operation that asked waits for it. */
+.modalback.ask {
+  z-index: 60;
 }
 .modal {
   max-width: 420px;

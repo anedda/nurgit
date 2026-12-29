@@ -82,6 +82,25 @@ def run(env):
     page.evaluate("() => { window.__cloneFail = false; window.__hold = true; }")
     dlg.get_by_role("button", name="Clone", exact=True).click()
     check("clone: while it runs Stop shows", lambda: expect(dlg.get_by_role("button", name="Stop")).to_be_visible())
+    # The server asks for a password while the clone runs: its question is above the dialog of the clone, and takes the keys.
+    page.evaluate("() => window.__emit('askpass-request', { id: 21, prompt: 'Password for clone: ', secret: true, repo: '/home/u/src/nurgit' })")
+    ask = page.get_by_role("dialog", name="Git asks")
+    expect(ask).to_be_visible()
+    on_top = """e => { const r = e.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(at); }"""
+    if args.shots:
+        page.screenshot(path=f"{args.shots}/clone-password.png")
+    check("clone: a password question is above the dialog of the clone", lambda: (
+        assert_true(ask.locator("input").evaluate(on_top)),
+        assert_true(ask.get_by_role("button", name="Cancel").evaluate(on_top)),
+        expect(ask.locator("input")).to_be_focused(),
+    ))
+    page.keyboard.type("hunter2")
+    page.keyboard.press("Enter")
+    check("clone: the password is sent, and the clone is still running under it", lambda: (
+        _assert_equal(last_call("askpass_answer"), {"id": 21, "answer": "hunter2"}),
+        expect(ask).to_have_count(0),
+        expect(dlg.get_by_role("button", name="Stop")).to_be_visible(),
+    ))
     dlg.get_by_role("button", name="Stop").click()
     check("clone: stopping ends it with a message and the dialog comes back to life", lambda: (
         expect(dlg).to_contain_text("Cancelled"),

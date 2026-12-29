@@ -4,10 +4,11 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::file_diff::{blob, compare_with, FileDiff};
+use crate::file_diff::{blob, compare_with, FileDiff, Side};
 use crate::history::{changed_files, check_oid, CommitFile};
 use crate::pathbytes::spec;
 use crate::runner::{run_git, GitError};
+use crate::submodule::tree_change;
 use nurgit_diff::Whitespace;
 
 /// What changed from `from` to `to`.
@@ -84,9 +85,16 @@ pub fn compare_file_diff_with(
         program,
         repo,
         spec(&format!("{from}:"), orig_path.unwrap_or(path)),
-    )?;
-    let right = blob(program, repo, spec(&format!("{to}:"), path))?;
-    compare_with(left, right, whitespace)
+    );
+    let right = blob(program, repo, spec(&format!("{to}:"), path));
+    // A submodule has no file to read: its commit is not an object of this repository.
+    let readable = |s: &Result<Side, GitError>| matches!(s, Ok(Side::Bytes(_) | Side::TooLarge(_)));
+    if !(readable(&left) && readable(&right)) {
+        if let Some(diff) = tree_change(program, repo, Some(from), to, path, orig_path)? {
+            return Ok(diff);
+        }
+    }
+    compare_with(left?, right?, whitespace)
 }
 
 #[cfg(test)]

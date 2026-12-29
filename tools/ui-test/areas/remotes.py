@@ -54,8 +54,8 @@ def run(env):
     # The arrow next to Push: the push and the safe force push, from the toolbar.
     arrow = page.locator(".toolbar .tool.splitarrow")
     arrow.click()
-    check("toolbar: the arrow next to Push opens a menu with Push and Force push", lambda: (
-        expect(page.locator(".ctxmenu").get_by_role("menuitem")).to_have_text(["Push", "Force push (safe)…"]),
+    check("toolbar: the arrow next to Push opens a menu with Push, Push to and Force push", lambda: (
+        expect(page.locator(".ctxmenu").get_by_role("menuitem")).to_have_text(["Push", "Push to…", "Force push (safe)…"]),
         expect(page.locator(".ctxmenu").get_by_role("menuitem", name="Force push (safe)…")).to_be_enabled(),
     ))
     if args.shots:
@@ -230,6 +230,55 @@ def run(env):
         _assert_equal(last_call("branch_set_upstream")["upstream"], "origin/main"),
         expect(page.locator(".banner.info")).to_contain_text("now follows origin/main"),
     ))
+    page.evaluate("() => { window.__pushFail = Array.from({ length: 80 }, (_, i) => `remote: line ${i}`).join('\\n'); }")
+    page.locator(".toolbar .tool", has_text="Push").first.click()
+    failed = page.locator(".banner.error")
+    check("errors: a long message of git keeps its lines and scrolls in its bar, the page stays in sight", lambda: (
+        expect(failed).to_contain_text("remote: line 79"),
+        assert_true(failed.bounding_box()["height"] < 200),
+        assert_true("\n" in failed.locator(".bannertext").inner_text()),
+        expect(page.locator(".commitbox")).to_be_in_viewport(ratio=1),
+    ))
+    page.evaluate("() => { window.__pushFail = null; }")
+    failed.get_by_role("button", name="Close").click()
+    # Push to…: any branch, to a remote and a branch that are chosen.
+    root = fixture["repo"]["root"]
+    push_menu = lambda: (branches.get_by_role("button", name="feature/i18n").click(button="right"), page.locator(".ctxmenu").get_by_role("menuitem", name="Push to…").click())
+    dlg = page.get_by_role("dialog", name="Push “feature/i18n” to…")
+    follow = dlg.get_by_label("Follow this branch from now on")
+    open_folders_of(page)()
+    push_menu()
+    check("push to: a branch that is not the current one; the same name is proposed, as new, and to be followed", lambda: (
+        expect(dlg.get_by_label("Remote", exact=True)).to_have_value("origin"),
+        expect(dlg.get_by_label("Branch on the remote", exact=True).locator("option")).to_have_text(["feature/i18n (new)", "main", "Another name…"]),
+        expect(follow).to_be_checked(),
+    ))
+    if args.shots:
+        page.screenshot(path=f"{args.shots}/push-to.png")
+    dlg.get_by_label("Remote", exact=True).select_option("backup")
+    check("push to: the branches are those of the remote", lambda: expect(dlg.get_by_label("Branch on the remote", exact=True).locator("option")).to_have_text(["feature/i18n (new)", "Another name…"]))
+    dlg.get_by_label("Branch on the remote", exact=True).select_option(label="Another name…")
+    check("push to: another name has to be written", lambda: expect(dlg.get_by_role("button", name="Push")).to_be_disabled())
+    dlg.get_by_label("Name of the branch on the remote").fill("team/i18n")
+    follow.uncheck()
+    dlg.get_by_role("button", name="Push").click()
+    check("push to: what was chosen is sent, and where it went is said", lambda: (
+        expect(page.locator(".banner.info")).to_contain_text("“feature/i18n” pushed to backup/team/i18n."),
+        _assert_equal(last_call("remote_push_to"), {"repo": root, "branch": "feature/i18n", "remote": "backup", "target": "team/i18n", "follow": False}),
+    ))
+    sent = calls(page, "remote_push_to")
+    arrow.click()
+    page.locator(".ctxmenu").get_by_role("menuitem", name="Push to…").click()
+    mine = page.get_by_role("dialog", name="Push “main” to…")
+    check("push to: from the arrow it is the current branch; one that follows a branch does not change it by itself", lambda: expect(mine.get_by_label("Follow this branch from now on")).not_to_be_checked())
+    page.keyboard.press("Escape")
+    check("push to: Escape sends nothing", lambda: (expect(mine).to_have_count(0), _assert_equal(calls(page, "remote_push_to"), sent)))
+    # A branch that follows one with another name: Push says where it goes.
+    page.evaluate("() => { window.__pushTarget = 'origin/main'; window.__refs.branches.find((b) => b.current).upstream = 'origin/dev'; }")
+    page.keyboard.press("F5")
+    check("push: when it does not go to the branch followed, the button says where", lambda: expect(page.locator(".toolbar .tool", has_text="Push").first).to_have_attribute("title", "Push “main” to origin/main (it follows origin/dev: to push there, use “Push to…”)"))
+    page.evaluate("() => { window.__pushTarget = null; window.__refs.branches.find((b) => b.current).upstream = 'origin/main'; }")
+
     page.evaluate("() => { window.__remotes = window.__remotes.filter((r) => r.name !== 'backup'); }")
     page.keyboard.press("F5")
 

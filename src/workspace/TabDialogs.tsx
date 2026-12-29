@@ -2,6 +2,7 @@ import ChoiceDialog from "../components/ChoiceDialog";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ContextMenu from "../components/ContextMenu";
 import PromptDialog from "../components/PromptDialog";
+import PushDialog from "../components/PushDialog";
 import RebaseDialog from "../components/RebaseDialog";
 import FileHistoryDialog from "../layout/FileHistoryDialog";
 import ReflogDialog from "../layout/ReflogDialog";
@@ -10,7 +11,7 @@ import type { Dialogs } from "./useDialogs";
 
 /** The questions, choices and menus that can be open in one tab. */
 export default function TabDialogs({ dialogs, repoName, onCommitMenu }: { dialogs: Dialogs; repoName: string; onCommitMenu: (oid: string, x: number, y: number, done: () => void) => void }) {
-  const { identityOf, setIdentityOf, reflogOf, setReflogOf, fileHistory, setFileHistory, rebasePlan, setRebasePlan, choice, setChoice, menu, setMenu, prompt, setPrompt, confirm, setConfirm } = dialogs;
+  const { pushSpec, setPushSpec, identityOf, setIdentityOf, reflogOf, setReflogOf, fileHistory, setFileHistory, rebasePlan, setRebasePlan, choice, setChoice, menu, setMenu, prompt, setPrompt, confirm, setConfirm } = dialogs;
   return (
     <>
       {choice && <ChoiceDialog message={choice.message} choices={choice.choices} onCancel={() => setChoice(null)} />}
@@ -53,6 +54,7 @@ export default function TabDialogs({ dialogs, repoName, onCommitMenu }: { dialog
           }}
         />
       )}
+      {pushSpec && <PushDialog spec={pushSpec} onClose={() => setPushSpec(null)} />}
       {confirm && (
         <ConfirmDialog
           message={confirm.message}

@@ -23,14 +23,15 @@ describe("groupStatus", () => {
     expect(groups.map((g) => g.files[0].letter)).toEqual(["U", "A", "M", "?"]);
   });
 
-  it("lascia fuori gli elenchi vuoti", () => {
-    expect(groupStatus(status([]))).toEqual([]);
-    expect(groupStatus(status([e("a", { worktree: "deleted" })])).map((g) => g.key)).toEqual(["unstaged"]);
+  it("tiene anche gli elenchi vuoti, tranne quello dei conflitti", () => {
+    const always = ["staged", "unstaged", "untracked"];
+    expect(groupStatus(status([])).map((g) => [g.key, g.files.length])).toEqual(always.map((k) => [k, 0]));
+    expect(groupStatus(status([e("a", { worktree: "deleted" })])).map((g) => g.key)).toEqual(always);
   });
 
   it("un file in staging e poi modificato di nuovo sta in due elenchi, con confronti diversi", () => {
     const groups = groupStatus(status([e("both.txt", { index: "modified", worktree: "modified" })]));
-    expect(groups.map((g) => [g.key, g.files[0].area, g.files[0].key])).toEqual([
+    expect(groups.flatMap((g) => g.files.map((f) => [g.key, f.area, f.key]))).toEqual([
       ["staged", "staged", "staged:both.txt"],
       ["unstaged", "unstaged", "unstaged:both.txt"],
     ]);
@@ -38,7 +39,7 @@ describe("groupStatus", () => {
 
   it("ordina per percorso dentro ogni elenco", () => {
     const g = groupStatus(status([e("b", { worktree: "modified" }), e("a/z", { worktree: "modified" }), e("a", { worktree: "modified" })]));
-    expect(g[0].files.map((f) => f.path)).toEqual(["a", "a/z", "b"]);
+    expect(g[1].files.map((f) => f.path)).toEqual(["a", "a/z", "b"]);
   });
 
   it("un conflitto non compare anche tra le modifiche, un non tracciato guarda l'albero di lavoro", () => {
@@ -69,6 +70,8 @@ describe("reselect", () => {
   it("senza selezione prende il primo file", () => {
     expect(reselect(groups, null)?.path).toBe("a");
     expect(firstItem([])).toBeNull();
+    expect(firstItem(groupStatus(status([])))).toBeNull();
+    expect(firstItem(groupStatus(status([e("w", { worktree: "modified" })])))?.path).toBe("w");
   });
 
   it("tiene lo stesso file nello stesso elenco", () => {

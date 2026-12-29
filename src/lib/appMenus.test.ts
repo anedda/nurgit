@@ -19,6 +19,8 @@ const commands = (over: Partial<TabCommands> = {}): TabCommands => ({
   newTag: cmd(),
   stash: cmd(),
   addRemote: cmd(),
+  addSubmodule: cmd(),
+  updateSubmodules: cmd(),
   openTerminal: cmd(),
   openEditor: cmd(),
   reflog: cmd(),

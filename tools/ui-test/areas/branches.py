@@ -23,7 +23,7 @@ def run(env):
     open_folders()
     branches.get_by_role("button", name="feature/i18n").click(button="right")
     check("sidebar: the menu of a branch", lambda: (
-        expect(page.locator(".ctxmenu").get_by_role("menuitem")).to_have_text(["Switch to this branch", "Rename…", "Copy name", "Follows no remote branch", "Follow a remote branch…", "Stop following the remote branch", "Merge into the current branch…", "Rebase the current branch onto this…", "Rebase interactively onto this…", "Force push (safe)…", "Delete…"]),
+        expect(page.locator(".ctxmenu").get_by_role("menuitem")).to_have_text(["Switch to this branch", "Rename…", "Copy name", "Follows no remote branch", "Follow a remote branch…", "Stop following the remote branch", "Merge into the current branch…", "Rebase the current branch onto this…", "Rebase interactively onto this…", "Push to…", "Force push (safe)…", "Delete…"]),
     ))
     page.locator(".ctxmenu").get_by_role("menuitem", name="Copy name").click()
     check("sidebar: Copy name puts the name of the branch on the clipboard and says so", lambda: (

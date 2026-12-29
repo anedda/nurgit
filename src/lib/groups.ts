@@ -13,6 +13,8 @@ export interface FileItem {
   key: string;
   conflict: boolean;
   untracked: boolean;
+  /** A repository inside this one: it is discarded and opened in its own way. */
+  submodule: boolean;
 }
 
 export type GroupKey = "conflicts" | "staged" | "unstaged" | "untracked";
@@ -53,13 +55,15 @@ function item(e: StatusEntry, group: GroupKey, letter: string, area: Area): File
     key: `${group}:${e.path}`,
     conflict: e.conflict !== null,
     untracked: e.untracked,
+    submodule: e.submodule,
   };
 }
 
 const byPath = (a: FileItem, b: FileItem) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 /**
- * The four lists of the changes view, in the order they are shown. Empty lists are left out.
+ * The lists of the changes view, in the order they are shown. They are always there, also when empty, so that the page does not
+ * move at every stage; only the conflicts show when there are some.
  * A file that is staged and then changed again is in two lists, with a different comparison in each.
  */
 export function groupStatus(status: Status): FileGroup[] {
@@ -73,12 +77,12 @@ export function groupStatus(status: Status): FileGroup[] {
     }
   }
   const order: GroupKey[] = ["conflicts", "staged", "unstaged", "untracked"];
-  return order.map((key) => ({ key, files: groups[key].sort(byPath) })).filter((g) => g.files.length > 0);
+  return order.map((key) => ({ key, files: groups[key].sort(byPath) })).filter((g) => g.key !== "conflicts" || g.files.length > 0);
 }
 
-/** The first file of the first list: what to select when nothing is selected. */
+/** The first file of the first list that has one: what to select when nothing is selected. */
 export function firstItem(groups: FileGroup[]): FileItem | null {
-  return groups[0]?.files[0] ?? null;
+  return groups.find((g) => g.files.length > 0)?.files[0] ?? null;
 }
 
 /**

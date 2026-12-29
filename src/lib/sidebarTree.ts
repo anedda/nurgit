@@ -1,12 +1,18 @@
-/** The lists of the sidebar (branches, remote branches, tags) as a tree of folders: `feature/login` is `login` in `feature`. */
+/** The lists of the sidebar (branches, remote branches, tags) as a tree of folders: `feature/login` is `login` in `feature`, `X1-a` is `X1-a` in `X1`. */
 
 export type TreeRow<T> =
   | { kind: "folder"; path: string; name: string; depth: number; count: number; open: boolean }
   | { kind: "item"; entry: T; name: string; depth: number };
 
+interface Item<T> {
+  entry: T;
+  /** What is shown: what follows the last `/` (the folders say the rest). */
+  name: string;
+}
+
 interface Node<T> {
   folders: Map<string, Node<T>>;
-  items: { entry: T; name: string }[];
+  items: Item<T>[];
   count: number;
   /** An entry the user should see without opening anything (the branch that is checked out). */
   holdsKept: boolean;
@@ -25,16 +31,36 @@ export interface TreeOptions<T> {
   /** Entries shown first, outside the folders, with their full name (the branch that is checked out). */
   pin?: (entry: T) => boolean;
   /**
-   * Names with no `/` that start with the same word and a `-` or `_` (`backup-old`, `backup-new`) go in a folder of that
-   * word (`backup-`), when at least two share it. One level only.
+   * Names that start with the same word and a `-` or `_` (`backup-old`, `backup-new`) go in a folder of that word
+   * (`backup`) and keep their name there, when at least two share it or when that folder is there already (`backup/x`). One level only.
    */
   groupByPrefix?: boolean;
 }
 
-/** The first word of a name with its separator (`backup-` of `backup-dev-2`), or `null` when the name has no such start. */
+/** The first word of a name (`backup` of `backup-dev-2`): it ends with a letter or a number. `null` when the name has no such start. */
 function prefixOf(name: string): string | null {
-  const at = name.search(/[-_]/);
-  return at > 0 && at < name.length - 1 ? name.slice(0, at + 1) : null;
+  return /^(.*?[\p{L}\p{N}])[^\p{L}\p{N}]*?[-_].*[\p{L}\p{N}]/u.exec(name)?.[1] ?? null;
+}
+
+/** Moves the entries of `at`, and of the folders in it, that share a first word to a folder of that word. */
+function groupByWord<T>(at: Node<T>, kept: (entry: T) => boolean) {
+  for (const child of at.folders.values()) groupByWord(child, kept);
+  const shared = new Map<string, Item<T>[]>();
+  for (const item of at.items) {
+    const word = prefixOf(item.name);
+    if (word) shared.set(word, [...(shared.get(word) ?? []), item]);
+  }
+  const moved = new Set<Item<T>>();
+  for (const [word, members] of shared) {
+    let folder = at.folders.get(word);
+    if (!folder && members.length < 2) continue;
+    if (!folder) at.folders.set(word, (folder = node<T>()));
+    folder.items.push(...members);
+    folder.count += members.length;
+    folder.holdsKept ||= members.some((m) => kept(m.entry));
+    for (const m of members) moved.add(m);
+  }
+  at.items = at.items.filter((item) => !moved.has(item));
 }
 
 /** Folders first (in the order they appear), then the entries; a closed folder hides what it holds. */
@@ -62,6 +88,7 @@ export function buildRows<T extends { label: string }>(entries: readonly T[], o:
     }
     at.items.push({ entry, name });
   }
+  if (o.groupByPrefix) groupByWord(root, (entry) => !!o.keep?.(entry));
 
   const rows: TreeRow<T>[] = pinned.map((entry) => ({ kind: "item" as const, entry, name: entry.label, depth: 0 }));
   const walk = (at: Node<T>, prefix: string, depth: number) => {
@@ -72,25 +99,7 @@ export function buildRows<T extends { label: string }>(entries: readonly T[], o:
       rows.push({ kind: "folder", path, name, depth, count: child.count, open });
       if (open) walk(child, path + "/", depth + 1);
     }
-    // The words that two or more names start with become folders of their own.
-    const shared = new Map<string, { entry: T; name: string }[]>();
-    if (o.groupByPrefix) {
-      for (const item of at.items) {
-        const word = prefixOf(item.name);
-        if (word) shared.set(word, [...(shared.get(word) ?? []), item]);
-      }
-    }
-    for (const [word, members] of shared) {
-      if (members.length < 2) continue;
-      const path = prefix + word;
-      const open = needle !== "" || (o.chosen.get(path) ?? (o.openByDefault || members.some((m) => o.keep?.(m.entry))));
-      rows.push({ kind: "folder", path, name: word, depth, count: members.length, open });
-      if (open) for (const { entry, name } of members) rows.push({ kind: "item", entry, name: name.slice(word.length), depth: depth + 1 });
-    }
-    const grouped = new Set([...shared.values()].filter((m) => m.length >= 2).flat());
-    for (const item of at.items) {
-      if (!grouped.has(item)) rows.push({ kind: "item", entry: item.entry, name: item.name, depth });
-    }
+    for (const { entry, name } of at.items) rows.push({ kind: "item", entry, name, depth });
   };
   walk(root, "", 0);
   return rows;

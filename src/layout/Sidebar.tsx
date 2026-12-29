@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { CloudIcon, StashIcon, TagIcon } from "../components/Icons";
+import { CloudIcon, StashIcon, SubmoduleIcon, TagIcon } from "../components/Icons";
+import Chevron from "../components/Chevron";
 import SearchField from "../components/SearchField";
 import { useT } from "../i18n/context";
 import { clampSidebarWidth, type SidebarState } from "../lib/sidebarModel";
@@ -7,7 +8,7 @@ import { buildRows, type TreeRow } from "../lib/sidebarTree";
 
 export interface SidebarEntry {
   id: string;
-  /** The full name: `feature/login`. In a folder only the last part is shown. */
+  /** The full name: `feature/login`. In the folders of a `/` only the last part is shown. */
   label: string;
   current?: boolean;
   /** Small text at the right (ahead/behind of a branch). */
@@ -40,7 +41,7 @@ export interface SidebarSection {
   /** Written on the current entry (`HEAD`). */
   currentTag?: string;
   /** A small icon before each entry that is not the current one (branches have none: the dot says it). */
-  itemIcon?: "cloud" | "tag" | "stash";
+  itemIcon?: "cloud" | "tag" | "stash" | "submodule";
 }
 
 export interface SidebarActions {
@@ -67,12 +68,6 @@ interface SectionProps {
   picked: string | null;
   onPick: (id: string) => void;
 }
-
-const Chevron = () => (
-  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M6 3.5L10.5 8 6 12.5" />
-  </svg>
-);
 
 const FolderIcon = () => (
   <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
@@ -199,6 +194,7 @@ function Section({ section, actions, filter, collapsed, onFold, chosen, onChoose
                   {!r.entry.current && itemIcon === "cloud" && <CloudIcon />}
                   {!r.entry.current && itemIcon === "tag" && <TagIcon />}
                   {!r.entry.current && itemIcon === "stash" && <StashIcon />}
+                  {!r.entry.current && itemIcon === "submodule" && <SubmoduleIcon />}
                   <span className="sblabel">{r.name}</span>
                   {r.entry.badge && <span className="sbbadge">{r.entry.badge}</span>}
                   {r.entry.current && currentTag && <span className="headtag">{currentTag}</span>}

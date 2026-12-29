@@ -29,6 +29,8 @@ fn git_dir_only_what_changes_the_state() {
         "MERGE_HEAD",
         "refs/heads/main",
         "refs/tags/v1",
+        "modules/libs/one/HEAD",
+        "modules/libs/one/refs/heads/main",
     ] {
         assert!(
             is_relevant(root(), &Path::new("/r/.git").join(yes)),
@@ -43,6 +45,8 @@ fn git_dir_only_what_changes_the_state() {
         "refs/heads/main.lock",
         "hooks/pre-commit",
         "COMMIT_EDITMSG",
+        "modules/libs/one/objects/ab/cdef",
+        "modules/libs/one/index.lock",
     ] {
         assert!(!is_relevant(root(), &Path::new("/r/.git").join(no)), "{no}");
     }
@@ -165,5 +169,27 @@ fn real_git_staging_is_seen_but_status_is_not() {
     std::thread::sleep(Duration::from_millis(700));
     repo.git(&["add", "new.txt"]);
     assert!(wait_for(&n, before + 1, 5), "git add not seen");
+    drop(w);
+}
+
+#[test]
+fn the_folder_of_git_of_a_submodule_is_watched_though_it_is_elsewhere() {
+    let dir = tempfile::tempdir().unwrap();
+    let (work, git) = (dir.path().join("work"), dir.path().join("modules/one"));
+    fs::create_dir_all(&work).unwrap();
+    fs::create_dir_all(git.join("objects")).unwrap();
+    fs::write(work.join(".git"), "gitdir: ../modules/one\n").unwrap();
+    let (n, cb) = counter();
+    let w = RepoWatcher::start(&work, Duration::from_millis(200), cb).unwrap();
+    std::thread::sleep(Duration::from_millis(1500));
+    let settled = n.load(Ordering::SeqCst);
+    fs::write(git.join("objects/ab"), "x").unwrap();
+    std::thread::sleep(Duration::from_millis(700));
+    assert_eq!(n.load(Ordering::SeqCst), settled);
+    fs::write(git.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+    assert!(
+        wait_for(&n, settled + 1, 5),
+        "HEAD of the submodule not seen"
+    );
     drop(w);
 }

@@ -1,4 +1,4 @@
-import { type Operation, type RefList, type Remote, type RepoInfo, type Status, fileDiff, gitStatus, inTauri, onRepoChanged, operationState, refsList, remotesList, unwatchRepository, watchRepository } from "../api";
+import { type Operation, type RefList, type Remote, type RepoInfo, type Status, type Submodule, fileDiff, gitStatus, inTauri, onRepoChanged, operationState, refsList, remotesList, submodulesList, unwatchRepository, watchRepository } from "../api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { describeError } from "../i18n";
 import { useT } from "../i18n/context";
@@ -14,6 +14,7 @@ export function useRepository({ repo, active, reloadKey }: { repo: RepoInfo; act
   const [status, setStatus] = useState<Status | null>(null);
   const [refs, setRefs] = useState<RefList | null>(null);
   const [remotes, setRemotes] = useState<Remote[]>([]);
+  const [submodules, setSubmodules] = useState<Submodule[]>([]);
   // A merge, rebase, cherry-pick or revert that stopped on conflicts.
   const [operation, setOperation] = useState<Operation | null>(null);
   const [selected, setSelected] = useState<FileItem | null>(null);
@@ -53,16 +54,19 @@ export function useRepository({ repo, active, reloadKey }: { repo: RepoInfo; act
   const refresh = useCallback(
     async (root: string, keepError = false) => {
       try {
-        const [next, nextRefs, nextRemotes, nextOp] = await Promise.all([
+        const [next, nextRefs, nextRemotes, nextOp, nextSubmodules] = await Promise.all([
           gitStatus(root),
           refsList(root),
           remotesList(root),
           operationState(root),
+          // A `.gitmodules` that git cannot read (a conflict in it) must not hide the rest of the repository.
+          submodulesList(root).catch(() => []),
         ]);
         setStatus(next);
         setOperation(nextOp);
         setRefs(nextRefs);
         setRemotes(nextRemotes);
+        setSubmodules(nextSubmodules);
         // After a failed operation the message stays, though the lists are refreshed.
         if (!keepError) setError(null);
         const item = reselect(groupStatus(next), selectedRef.current);
@@ -159,7 +163,7 @@ export function useRepository({ repo, active, reloadKey }: { repo: RepoInfo; act
     };
   }, [repo, active, refresh]);
 
-  return { repo, status, refs, remotes, operation, selected, diff, error, setError, info, setInfo, busy, groups, tick, setTick, run, refresh, select };
+  return { repo, status, refs, remotes, submodules, operation, selected, diff, error, setError, info, setInfo, busy, groups, tick, setTick, run, refresh, select };
 }
 
 export type Core = ReturnType<typeof useRepository>;

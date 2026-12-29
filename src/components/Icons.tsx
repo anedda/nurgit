@@ -31,6 +31,13 @@ export const TagIcon = (p: IconProps) => (
   </Glyph>
 );
 
+/** A box inside a box: a repository inside this one. */
+export const SubmoduleIcon = (p: IconProps) => (
+  <Glyph {...p}>
+    <path d="M2.5 2.5h11v11h-11zM8 8h5.5M8 8v5.5" />
+  </Glyph>
+);
+
 export const StashIcon = (p: IconProps) => (
   <Glyph {...p}>
     <rect x="2.5" y="3" width="11" height="3" rx="0.8" />

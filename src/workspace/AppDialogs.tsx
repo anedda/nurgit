@@ -23,7 +23,6 @@ export default function AppDialogs({ app, settings, onSaveSettings, onCloned, co
   const { dialog, setDialog, asks, answerAsk } = app;
   return (
     <>
-      {asks.length > 0 && <AskpassDialog key={asks[0].id} request={asks[0]} onAnswer={answerAsk} />}
       {dialog === "clone" && (
         <CloneDialog
           onCancel={() => setDialog(null)}
@@ -57,6 +56,8 @@ export default function AppDialogs({ app, settings, onSaveSettings, onCloned, co
           }}
         />
       )}
+      {/* Git waits for the answer while another dialog (the clone) is open: the question is above all of them. */}
+      {asks.length > 0 && <AskpassDialog key={asks[0].id} request={asks[0]} onAnswer={answerAsk} />}
     </>
   );
 }

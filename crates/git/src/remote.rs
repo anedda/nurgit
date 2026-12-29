@@ -102,7 +102,7 @@ fn check_remote_name(program: &str, repo: &Path, name: &str) -> Result<(), GitEr
     }
 }
 
-fn check_url(url: &str) -> Result<(), GitError> {
+pub(crate) fn check_url(url: &str) -> Result<(), GitError> {
     if url.trim().is_empty() || url.starts_with('-') || url.contains(['\n', '\r', '\0']) {
         return Err(refused(
             "err.remote.badUrl",
@@ -315,6 +315,72 @@ pub fn push(
         }
         other => other,
     }
+}
+
+/// Pushes any local branch to the branch `target` of `remote`, which is made if it is not there. With `follow` the branch follows it
+/// from now on. Never forced: a server with other commits refuses it.
+pub fn push_to(
+    program: &str,
+    repo: &Path,
+    branch: &str,
+    remote: &str,
+    target: &str,
+    follow: bool,
+    net: &Net,
+) -> Result<(), GitError> {
+    check_branch_name(program, repo, branch)?;
+    check_branch_name(program, repo, target)?;
+    if !remote_exists(program, repo, remote)? {
+        return Err(refused("err.remote.missing", remote));
+    }
+    let local = format!("refs/heads/{branch}");
+    if run_git(
+        program,
+        Some(repo),
+        &["rev-parse", "--verify", "-q", &local],
+    )
+    .is_err()
+    {
+        return Err(refused("err.branch.missing", branch));
+    }
+    let refspec = format!("{local}:refs/heads/{target}");
+    let mut args = vec!["push", "--progress"];
+    if follow {
+        args.push("-u");
+    }
+    args.extend(["--", remote, &refspec]);
+    match run_net(program, repo, &args, net) {
+        Err(GitError::Failed { stderr, .. }) if stderr.contains("[rejected]") => Err(refused(
+            "err.push.targetRejected",
+            format!("{remote}/{target}"),
+        )),
+        other => other,
+    }
+}
+
+/// Where [`push`] sends the current branch (`origin/main`) when it follows a branch; `None` when that is not known: it follows
+/// nothing (or a local branch), or the configuration of the remote has rules of its own.
+pub fn push_target(program: &str, repo: &Path) -> Result<Option<String>, GitError> {
+    let Some(branch) = current_branch(program, repo)? else {
+        return Ok(None);
+    };
+    let Some(remote) = config_value(program, repo, &format!("branch.{branch}.remote"))? else {
+        return Ok(None);
+    };
+    if remote == "." || config_value(program, repo, &format!("remote.{remote}.push"))?.is_some() {
+        return Ok(None);
+    }
+    // `git push <remote> <branch>` goes to the branch of the same name, unless this setting says to the one it follows.
+    let follows = matches!(
+        config_value(program, repo, "push.default")?.as_deref(),
+        Some("upstream" | "tracking")
+    );
+    let merge = config_value(program, repo, &format!("branch.{branch}.merge"))?;
+    let target = match merge.as_deref().and_then(|m| m.strip_prefix("refs/heads/")) {
+        Some(name) if follows => name.to_string(),
+        _ => branch,
+    };
+    Ok(Some(format!("{remote}/{target}")))
 }
 
 /// Makes a local branch follow a remote branch (`upstream` is `origin/main`), or stops it from following one (`None`).

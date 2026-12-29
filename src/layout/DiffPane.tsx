@@ -8,6 +8,8 @@ import FileStat from "../components/FileStat";
 import { CONTEXT_CHOICES, type DiffView } from "../lib/settingsModel";
 import { ExpandIcon, IgnoreSpaceIcon, MinusIcon, PlusIcon, SplitViewIcon, UndoIcon, UnifiedViewIcon, WrapIcon } from "../components/Icons";
 import { useDiffView } from "./DiffViewContext";
+import SubmoduleChange from "./SubmoduleChange";
+import { useRowPicking } from "./useRowPicking";
 
 export type DiffState =
   | { kind: "none" }
@@ -37,20 +39,36 @@ interface Edit {
   onToggle: () => void;
 }
 
-function Line({ row, edit }: { row: Row; edit: Edit | null }) {
+/** A number of a line. In a diff that can be staged the numbers of a changed row pick it; one of them is reached with Tab, too. */
+function LineNumber({ n, edit, main }: { n: number | null | undefined; edit: Edit | null; main: boolean }) {
   const t = useT();
+  if (!edit) return <span className="ln">{n ?? ""}</span>;
+  if (!main) return <span className="ln" title={t("diff.pickHint")}>{n ?? ""}</span>;
+  return (
+    <span
+      className="ln"
+      role="checkbox"
+      aria-checked={edit.selected}
+      aria-label={t("diff.selectRow")}
+      title={t("diff.pickHint")}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key !== " ") return;
+        e.preventDefault();
+        edit.onToggle();
+      }}
+    >
+      {n ?? ""}
+    </span>
+  );
+}
+
+function Line({ row, edit }: { row: Row; edit: Edit | null }) {
   return (
     <div className={`sl ${row.kind}${edit ? " editable" : ""}${edit?.selected ? " picked" : ""}`} role="row">
-      {edit && (
-        <span className="pick">
-          {row.kind !== "equal" && (
-            <input type="checkbox" checked={edit.selected} onChange={edit.onToggle} aria-label={t("diff.selectRow")} />
-          )}
-        </span>
-      )}
-      <span className="ln">{row.left?.number ?? ""}</span>
+      <LineNumber n={row.left?.number} edit={edit} main={!row.right} />
       <Text cell={row.left} />
-      <span className="ln">{row.right?.number ?? ""}</span>
+      <LineNumber n={row.right?.number} edit={edit} main={!!row.right} />
       <Text cell={row.right} />
     </div>
   );
@@ -58,18 +76,12 @@ function Line({ row, edit }: { row: Row; edit: Edit | null }) {
 
 /** The row as the unified view draws it: the old line and the new one (or the one line it has), one column of text. */
 function UnifiedRow({ row, edit }: { row: Row; edit: Edit | null }) {
-  const t = useT();
   return (
     <>
       {rowLines(row).map((l, k) => (
         <div key={k} className={`ul ${l.kind}${edit ? " editable" : ""}${edit?.selected ? " picked" : ""}`} role="row">
-          {edit && (
-            <span className="pick">
-              {l.first && row.kind !== "equal" && <input type="checkbox" checked={edit.selected} onChange={edit.onToggle} aria-label={t("diff.selectRow")} />}
-            </span>
-          )}
-          <span className="ln">{l.oldNo ?? ""}</span>
-          <span className="ln">{l.newNo ?? ""}</span>
+          <LineNumber n={l.oldNo} edit={edit} main={l.first && l.kind === "del"} />
+          <LineNumber n={l.newNo} edit={edit} main={l.first && l.kind === "add"} />
           <span className="sign" aria-hidden>{l.kind === "del" ? "−" : l.kind === "add" ? "+" : ""}</span>
           <Text cell={l.cell} />
         </div>
@@ -115,6 +127,8 @@ function DiffOptions() {
     </div>
   );
 }
+
+const NO_ROWS: Row[] = [];
 
 const STATUS_CLASS: Record<string, string> = { A: "A", M: "M", D: "D", R: "R", C: "R", T: "M", U: "C", "?": "u" };
 
@@ -169,6 +183,7 @@ function Message({ text, kind = "info" }: { text: string; kind?: "info" | "error
 export default function DiffPane({
   state,
   editable = false,
+  busy = false,
   onAction,
   status,
   sides,
@@ -181,22 +196,26 @@ export default function DiffPane({
   status?: string;
   /** What the two columns are, when the default for the area is not it (two commits: their ids). */
   sides?: { before: string; after: string };
-  /** Rows can be picked and staged (or unstaged, or discarded) one by one or by block. */
+  /** Rows can be staged (or unstaged, or discarded) by block, or by selecting their text or their numbers. */
   editable?: boolean;
+  /** An operation is running: the actions are there, but off (the rows do not move). */
+  busy?: boolean;
   onAction?: (action: LineAction, rows: number[], token: string) => void;
 }) {
   const t = useT();
   const { view: usualView, setView: setUsualView, ignoreSpace, wrap, context } = useDiffView();
   /** The view chosen by hand for a new or deleted file: it holds for that file only, and the usual one stays as it is. */
   const [oneSidedView, setOneSidedView] = useState<{ path: string; view: DiffView } | null>(null);
-  const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
-  // A new comparison (after any change of the file) means new row numbers: the old selection is meaningless.
+  // A new comparison (after any change of the file) means new row numbers: what was picked or opened is meaningless.
   const token = state.kind === "ready" && state.diff.kind === "text" ? state.diff.token : null;
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   useEffect(() => {
-    setPicked(new Set());
     setOpened(new Set());
   }, [token]);
+  // Rows made without the whitespace are not the ones git stages: staging by lines waits until it counts again.
+  const canEdit = editable && !!onAction && !ignoreSpace;
+  const { picks, body: bodyRef, toggle, onMouseDown } = useRowPicking(state.kind === "ready" && state.diff.kind === "text" ? state.diff.rows : NO_ROWS, token, canEdit);
+  const picked = picks.rows;
   if (state.kind === "none") return <div className="diffpane"><Message text={t("diff.select")} /></div>;
   if (state.kind === "loading") return <div className="diffpane"><Message text={t("diff.loading")} /></div>;
   if (state.kind === "error") return <div className="diffpane"><Message text={state.message} kind="error" /></div>;
@@ -208,7 +227,7 @@ export default function DiffPane({
   let summary = null;
   let switcher = null;
   if (diff.kind === "binary") body = <Message text={t("diff.binary")} />;
-  else if (diff.kind === "submodule") body = <Message text={t("diff.submodule")} />;
+  else if (diff.kind === "submodule") body = <SubmoduleChange diff={diff} />;
   else if (diff.kind === "tooLarge") {
     body = <Message text={t("diff.tooLarge", { size: (diff.bytes / (1024 * 1024)).toFixed(1) })} />;
   } else {
@@ -223,18 +242,10 @@ export default function DiffPane({
     } else if (identical) {
       body = <Message text={t("diff.noTextChange")} />;
     } else {
-      // Rows made without the whitespace are not the ones git stages: staging by lines waits until it counts again.
-      const canEdit = editable && !!onAction && !ignoreSpace;
       const staged = area === "staged";
       const act = (action: LineAction, rows: number[]) => onAction?.(action, rows, diff.token);
       const range = (a: number, b: number) => Array.from({ length: b - a }, (_, k) => a + k);
       const hunkAt = new Map(diff.hunks.map((h) => [h.start, h]));
-      const toggle = (i: number) =>
-        setPicked((p) => {
-          const next = new Set(p);
-          if (!next.delete(i)) next.add(i);
-          return next;
-        });
       const folds = foldable(diff.rows, context);
       // A new file has nothing on the left and a deleted one nothing on the right: side by side would be half empty, so they start in one column.
       const oneSided = diff.rows.every((row) => !row.left) || diff.rows.every((row) => !row.right);
@@ -244,27 +255,21 @@ export default function DiffPane({
       const hidden = new Set<number>();
       for (const [from, to] of folds) if (!opened.has(from)) for (let k = from + 1; k < to; k++) hidden.add(k);
       const chosen = [...picked].sort((a, b) => a - b);
-      if (canEdit && chosen.length > 0) {
-        summary = (
-          <>
-            {summary}
-            <span className="pickbar">
-              <span className="muted">{t("diff.selected", { count: chosen.length })}</span>
-              <button type="button" onClick={() => act(staged ? "unstage" : "stage", chosen)}>
-                {staged ? t("diff.unstageSelected") : t("diff.stageSelected")}
-              </button>
-              {!staged && (
-                <button type="button" className="danger" onClick={() => act("discard", chosen)}>
-                  {t("diff.discardSelected")}
-                </button>
-              )}
-              <button type="button" className="link" onClick={() => setPicked(new Set())}>
-                {t("diff.clearSelection")}
-              </button>
-            </span>
-          </>
-        );
-      }
+      // The actions on the rows picked, next to them. A press on the bar must not take the selection away.
+      const pickbar = (
+        <div className={`pickbar${picks.above ? " above" : ""}`} role="toolbar" aria-label={t("diff.pickActions")} onMouseDown={(e) => (e.preventDefault(), e.stopPropagation())}>
+          <button type="button" className="actbtn" disabled={busy} onClick={() => act(staged ? "unstage" : "stage", chosen)}>
+            {staged ? <MinusIcon /> : <PlusIcon />}
+            {staged ? t("diff.unstageLines", { count: chosen.length }) : t("diff.stageLines", { count: chosen.length })}
+          </button>
+          {!staged && (
+            <button type="button" className="actbtn danger" disabled={busy} onClick={() => act("discard", chosen)}>
+              <UndoIcon />
+              {t("diff.discardLines")}
+            </button>
+          )}
+        </div>
+      );
       switcher = (
         <>
           <DiffOptions />
@@ -273,7 +278,7 @@ export default function DiffPane({
       );
       if (editable && ignoreSpace) summary = <>{summary}<span className="muted">{t("diff.readOnlySpace")}</span></>;
       body = (
-        <div className={wrap ? "diffbody wrap" : "diffbody"} role="table">
+        <div ref={bodyRef} className={`diffbody${wrap ? " wrap" : ""}${canEdit ? " canpick" : ""}`} role="table" onMouseDown={onMouseDown}>
           {view === "split" && (
             <div className="sidehead" role="row">
               <span />
@@ -300,18 +305,18 @@ export default function DiffPane({
             const hunk = canEdit ? hunkAt.get(i) : undefined;
             const sum = hunk ? hunkSummary(diff.rows, hunk.start, hunk.end) : null;
             return (
-              <div key={i} className="rowwrap">
+              <div key={i} className="rowwrap" data-row={i} data-change={row.kind === "equal" ? undefined : ""}>
                 {hunk && sum && (
                   <div className="hunkbar" role="group">
                     <span className="hunkinfo">
                       {t("diff.hunkLine", { line: sum.line })} <FileStat added={sum.added} removed={sum.removed} />
                     </span>
-                    <button type="button" className="actbtn" onClick={() => act(staged ? "unstage" : "stage", range(hunk.start, hunk.end))}>
+                    <button type="button" className="actbtn" disabled={busy} onClick={() => act(staged ? "unstage" : "stage", range(hunk.start, hunk.end))}>
                       {staged ? <MinusIcon /> : <PlusIcon />}
                       {staged ? t("diff.unstageHunk") : t("diff.stageHunk")}
                     </button>
                     {!staged && (
-                      <button type="button" className="actbtn danger" onClick={() => act("discard", range(hunk.start, hunk.end))}>
+                      <button type="button" className="actbtn danger" disabled={busy} onClick={() => act("discard", range(hunk.start, hunk.end))}>
                         <UndoIcon />
                         {t("diff.discardHunk")}
                       </button>
@@ -319,10 +324,11 @@ export default function DiffPane({
                   </div>
                 )}
                 {view === "unified" ? (
-                  <UnifiedRow row={row} edit={canEdit ? { selected: picked.has(i), onToggle: () => toggle(i) } : null} />
+                  <UnifiedRow row={row} edit={canEdit && row.kind !== "equal" ? { selected: picked.has(i), onToggle: () => toggle(i) } : null} />
                 ) : (
-                  <Line row={row} edit={canEdit ? { selected: picked.has(i), onToggle: () => toggle(i) } : null} />
+                  <Line row={row} edit={canEdit && row.kind !== "equal" ? { selected: picked.has(i), onToggle: () => toggle(i) } : null} />
                 )}
+                {canEdit && picks.at === i && pickbar}
               </div>
             );
           })}

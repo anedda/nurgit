@@ -16,6 +16,7 @@ Every operation runs the installed `git` as a process, so your Git configuration
 - **History**: a graph with the same lanes as `git log --graph`, served by windows so a repository of 100 000 commits stays fast; search by message, author, id or content; compare two commits or select a range; blame; the history of a file.
 - **Commit detail**: message, people, hash, parents, the branches and tags that contain it, its changes and blame.
 - **Branches, tags, stashes, remotes**: a sidebar with groups by prefix; menus on branches and commits (switch, create, rename, delete, merge, rebase, interactive rebase, cherry-pick, revert, reset, copy); reflog.
+- **Submodules**: listed in the sidebar with their state; download, update (to the recorded commit or to the latest on the server), add, remove, open in a tab; a change of a submodule shows the commits it brings.
 - **Network**: fetch, pull (fast-forward, merge or rebase), push (with `--force-with-lease`), delete on the server, cancel. Passwords and passphrases are asked through a dialog (`GIT_ASKPASS`).
 - **Analysis** of the repository, in five pages: overview, code health (hotspots, files that change together, complexity), size (what weighs the most, and since when), process (activity by month, branches, commit habits) and hygiene (merged or gone branches, names that break on other systems, generated or huge files).
 - **Tabs**: one repository per tab, a home page with the recent ones, automatic refresh when files change.

@@ -143,6 +143,31 @@ export function saveHistorySplit(height: number | null): void {
   });
 }
 
+/** The sections of the Changes page that the user closed (`staged`, `unstaged`, `untracked`, `commit`). */
+export function loadClosedSections(): string[] {
+  const closed = parse(readStored("state")).changesClosed;
+  return Array.isArray(closed) ? closed.filter((x): x is string => typeof x === "string") : [];
+}
+
+export function saveClosedSections(closed: string[]): void {
+  updateState((state) => {
+    state.changesClosed = closed;
+  });
+}
+
+/** The height the user gave to the commit box (in pixels), or `null` for the usual one. */
+export function loadCommitHeight(): number | null {
+  const n = Number(parse(readStored("state")).commitHeight);
+  return Number.isFinite(n) && n >= 80 && n <= 4000 ? Math.round(n) : null;
+}
+
+export function saveCommitHeight(height: number | null): void {
+  updateState((state) => {
+    if (height === null) delete state.commitHeight;
+    else state.commitHeight = Math.round(height);
+  });
+}
+
 /** The pages with a list on the left that the user can make wider or narrower (`detail`: the files of a commit, or of two compared). */
 export type PaneName = "changes" | "files" | "detail";
 

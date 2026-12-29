@@ -24,6 +24,7 @@
 //! - `conflict`: the blocks of a conflicted file and the choice for each
 //! - `lines`: staging, unstaging and discarding by rows or hunks
 //! - `stage`: staging, unstaging and discarding whole files
+//! - `submodule`: the repositories inside this one: list, download, update, add, remove
 //! - `pathbytes`: file names that are not UTF-8, carried as strings and restored exactly
 //! - `status`: `git status --porcelain=v2` read into files grouped by state
 
@@ -57,6 +58,7 @@ pub(crate) mod repo;
 pub(crate) mod runner;
 pub(crate) mod stage;
 pub(crate) mod status;
+pub(crate) mod submodule;
 pub(crate) mod tree;
 pub(crate) mod version;
 
@@ -118,7 +120,7 @@ pub use refs::{
 };
 pub use remote::{
     add_remote, delete_remote_branch, delete_remote_tag, fetch, list_remotes, pull, push, push_tag,
-    remove_remote, rename_remote, set_remote_url, set_upstream, Net, Remote,
+    push_target, push_to, remove_remote, rename_remote, set_remote_url, set_upstream, Net, Remote,
 };
 pub use repo::{open_repository, RepoInfo};
 pub use runner::{
@@ -127,5 +129,9 @@ pub use runner::{
 };
 pub use stage::{discard, stage, stage_all, unstage, unstage_all};
 pub use status::{parse_status, status, BranchInfo, Change, Conflict, Status, StatusEntry};
+pub use submodule::{
+    add_submodule, advance_submodule, list_submodules, remove_submodule, sync_submodule,
+    update_submodules, Submodule, SubmoduleCommit, SubmoduleState, MAX_SUBMODULE_COMMITS,
+};
 pub use tree::{list_files, read_file, reveal_target, FileContent, FileEntry, MAX_PREVIEW_BYTES};
 pub use version::{parse_version, GitVersion, MIN_VERSION};

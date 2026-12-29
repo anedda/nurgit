@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use crate::pathbytes::to_os;
-use crate::runner::{run_git, GitError};
+use crate::runner::{refused, run_git, GitError};
 use crate::status::status;
 
 fn literal(args: &[&str], paths: &[String]) -> Vec<OsString> {
@@ -83,6 +83,10 @@ pub fn discard(program: &str, repo: &Path, paths: &[String]) -> Result<(), GitEr
         };
         if e.conflict.is_some() {
             continue;
+        }
+        // `git restore` leaves a submodule as it is, and says nothing: it is taken back by updating it.
+        if e.submodule {
+            return Err(refused("err.submodule.discard", path.clone()));
         }
         if e.untracked {
             clean.push(path.clone());

@@ -100,7 +100,7 @@ export default function Workspace({ settings, onSettings, customTitleBar }: { se
       />
       {problem !== null && <Banner kind="error" onClose={() => setProblem(null)}>{describeError(problem, t)}</Banner>}
       {nav.tabs.map((repo) => (
-        <RepoTab key={repo.root} repo={repo} active={nav.tabs[nav.active ?? -1] === repo} reloadKey={settings.gitPath} sidebar={sidebar} onSidebar={changeSidebar} commands={commands} />
+        <RepoTab key={repo.root} repo={repo} active={nav.tabs[nav.active ?? -1] === repo} reloadKey={settings.gitPath} sidebar={sidebar} onSidebar={changeSidebar} onOpened={nav.show} commands={commands} />
       ))}
       {onStartPage && (
         <Home

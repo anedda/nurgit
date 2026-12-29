@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use crate::content::read_blob;
 use crate::runner::GitError;
 use crate::status::{status, StatusEntry};
+use crate::submodule::{status_change, SubmoduleCommit};
 
 /// Above this size (of either side) the file is not compared: the whole answer travels to the UI at once.
 /// To be replaced by reading in blocks (M3).
@@ -62,8 +63,20 @@ pub enum FileDiff {
     /// One of the sides is larger than `MAX_DIFF_BYTES`.
     #[serde(rename_all = "camelCase")]
     TooLarge { bytes: u64 },
-    /// A submodule: a folder that is a repository of its own.
-    Submodule,
+    /// A submodule (a folder that is a repository of its own): the commit it goes from and to (`None`: it is not there).
+    #[serde(rename_all = "camelCase")]
+    Submodule {
+        from: Option<String>,
+        to: Option<String>,
+        /// The commits between the two, the newest first.
+        commits: Vec<SubmoduleCommit>,
+        /// There are more than those listed.
+        more: bool,
+        /// The commits could be read: false when the submodule is not downloaded, or does not have them.
+        listed: bool,
+        /// There are changes in it that are not committed.
+        dirty: bool,
+    },
 }
 
 /// Which list of the status the file is shown from.
@@ -126,7 +139,7 @@ pub fn file_diff_with(
     whitespace: Whitespace,
 ) -> Result<FileDiff, GitError> {
     if entry.submodule {
-        return Ok(FileDiff::Submodule);
+        return status_change(program, repo, &entry.path, area == Area::Staged);
     }
     let (left, right) = load_sides(program, repo, entry, area)?;
     compare_with(left, right, whitespace)

@@ -1,9 +1,24 @@
-import type { BranchRef, Remote, RefList, Status } from "../api";
+import type { BranchRef, Remote, RefList, Status, Submodule } from "../api";
 import type { Translate } from "../i18n";
-import type { SidebarSection } from "../layout/Sidebar";
+import type { SidebarEntry, SidebarSection } from "../layout/Sidebar";
+import { displayPath } from "../lib/pathText";
 
-/** The sections of the sidebar: branches (with ahead/behind), remotes, tags and stashes. */
-export function buildSections(refs: RefList | null, t: Translate, remotes: Remote[] = []): SidebarSection[] {
+/** A submodule in the sidebar. The sign at the right says what is not usual: to download, at another commit, in conflict, changes in it. */
+function submoduleEntry(m: Submodule, status: Status | null, t: Translate): SidebarEntry {
+  const label = displayPath(m.path);
+  // Current, and yet changed for the status: what changed is inside it.
+  const dirty = m.state === "current" && !!status?.entries.some((e) => e.submodule && e.path === m.path && e.worktree !== null);
+  const [badge, note] =
+    m.state === "missing" ? ["↓", t("sm.stateMissing")]
+    : m.state === "moved" ? ["≠", t("sm.stateMoved", { head: m.head?.slice(0, 7) ?? "", recorded: m.recorded?.slice(0, 7) ?? "" })]
+    : m.state === "conflict" ? ["!", t("sm.stateConflict")]
+    : dirty ? ["●", t("sm.dirty")]
+    : [undefined, m.head?.slice(0, 7) ?? ""];
+  return { id: m.path, label, badge, title: `${label} — ${note}\n${m.url}` };
+}
+
+/** The sections of the sidebar: branches (with ahead/behind), remotes, tags and stashes; submodules only if there are any. */
+export function buildSections(refs: RefList | null, t: Translate, remotes: Remote[] = [], submodules: Submodule[] = [], status: Status | null = null): SidebarSection[] {
   return [
     {
       key: "branches",
@@ -49,6 +64,7 @@ export function buildSections(refs: RefList | null, t: Translate, remotes: Remot
       itemIcon: "stash",
       entries: (refs?.stashes ?? []).map((st) => ({ id: String(st.index), label: st.message || `stash@{${st.index}}`, title: `stash@{${st.index}}: ${st.message}` })),
     },
+    ...(submodules.length > 0 ? [{ key: "submodules", title: t("sb.submodules"), items: [], itemIcon: "submodule" as const, entries: submodules.map((m) => submoduleEntry(m, status, t)) }] : []),
   ];
 }
 

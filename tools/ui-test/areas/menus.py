@@ -44,7 +44,7 @@ def run(env):
     check("menus: and goes back to the system one", lambda: expect(page.locator("html")).not_to_have_attribute("data-theme", "dark"))
     title("Repository").click()
     check("menus: Repository lists fetch, pull, push, branch and stash", lambda: (
-        expect(page.locator(".menu-panel > .menu-item button")).to_have_text(["Fetch", "Pull", "Push", "New branch…", "New tag…", "Stash changes…", "Add remote…", "Open terminal in the repository", "Open the repository in the editor", "Reflog of HEAD…", "Name and email for this repository…"]),
+        expect(page.locator(".menu-panel > .menu-item button")).to_have_text(["Fetch", "Pull", "Push", "New branch…", "New tag…", "Stash changes…", "Add remote…", "Add submodule…", "Update submodules", "Open terminal in the repository", "Open the repository in the editor", "Reflog of HEAD…", "Name and email for this repository…"]),
         expect(item("New branch…")).to_be_enabled(),
     ))
     page.keyboard.press("ArrowRight")

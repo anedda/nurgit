@@ -56,6 +56,16 @@ export function remotePush(repo: string, remote: string | null, force: boolean):
   return invoke("remote_push", { repo, remote, force });
 }
 
+/** Pushes any local branch to `target` on `remote` (made if it is not there), never forced. `follow`: the branch follows it from now on. */
+export function remotePushTo(repo: string, branch: string, remote: string, target: string, follow: boolean): Promise<void> {
+  return invoke("remote_push_to", { repo, branch, remote, target, follow });
+}
+
+/** Where `remotePush` sends a current branch that follows something (`origin/main`); `null` if that is not known. */
+export function remotePushTarget(repo: string): Promise<string | null> {
+  return invoke<string | null>("remote_push_target", { repo });
+}
+
 export function remoteDeleteBranch(repo: string, remote: string, name: string): Promise<void> {
   return invoke("remote_delete_branch", { repo, remote, name });
 }

@@ -23,6 +23,7 @@ import TabDialogs from "./TabDialogs";
 import { useChangeActions } from "./useChangeActions";
 import { useDialogs } from "./useDialogs";
 import { useMenus } from "./useMenus";
+import { useSubmodules } from "./useSubmodules";
 import { useNetwork } from "./useNetwork";
 import { useOperations } from "./useOperations";
 import { useRefActions } from "./useRefActions";
@@ -37,12 +38,14 @@ interface Props {
   /** Open or closed and how wide: the same for every tab. */
   sidebar: SidebarState;
   onSidebar: (next: SidebarState, persist: boolean) => void;
+  /** A repository was opened from this one (a submodule): show it in its tab. */
+  onOpened: (info: RepoInfo) => void;
   /** Where the tab in front tells the menus what it can do. */
   commands: MutableRefObject<TabCommands | null>;
 }
 
 /** One open repository: toolbar, sidebar, changes and history, with its own state and its own questions. */
-export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSidebar, commands }: Props) {
+export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSidebar, onOpened, commands }: Props) {
   const t = useT();
   const dialogs = useDialogs();
   const [view, setViewOnly] = useState<"changes" | "history" | "files">("history");
@@ -69,6 +72,9 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
   const core = useRepository({ repo: info, active, reloadKey });
   const ops = useOperations(core, dialogs, setView);
   const net = useNetwork(core, dialogs, ops.afterOutcome);
+  const subs = useSubmodules(core, dialogs, net.network, onOpened);
+  // The note about the submodules that were never downloaded was closed: not said again in this tab.
+  const [submodulesSeen, setSubmodulesSeen] = useState(false);
   // After a switch of branch the history goes to the commit that is HEAD now (`n` tells a new ask from the same one again).
   const goTo = (oid: string) => setFocus((f) => ({ oid, n: (f?.n ?? 0) + 1 }));
   const refActions = useRefActions(core, dialogs, goTo);
@@ -113,6 +119,8 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
       newTag: { enabled: true, run: () => refActions.askNewTag(null) },
       stash: { enabled: true, run: refActions.askStash },
       addRemote: { enabled: true, run: net.askAddRemote },
+      addSubmodule: { enabled: !busy && !net.netBusy, run: subs.askAdd },
+      updateSubmodules: { enabled: core.submodules.length > 0 && !busy && !net.netBusy, run: subs.updateAll },
       openTerminal: { enabled: true, run: () => menus.openTerminalAt("") },
       openEditor: { enabled: editor() !== null, run: () => menus.openEditorAt("") },
       reflog: { enabled: true, run: () => dialogs.setReflogOf(repo.root) },
@@ -139,6 +147,7 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
           onFetch={net.doFetch}
           onPull={net.doPull}
           onPush={net.doPush}
+          pushTitle={net.pushTitle}
           onPushMenu={menus.pushMenu}
           hasRemote={remotes.length > 0}
           networkBusy={net.netBusy}
@@ -151,7 +160,7 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
           }}
         />}
         <div className="mainrow">
-          {sidebar.open && !analysis && <Sidebar sections={buildSections(refs, t, remotes)} state={sidebar} onChange={onSidebar} folders={folders} onFolders={changeFolders} onSelect={selectRef} onActivate={menus.sidebarActivate} onContext={menus.sidebarMenu} onFolderContext={menus.sidebarFolderMenu} onEmptyAction={menus.sidebarEmptyAction} />}
+          {sidebar.open && !analysis && <Sidebar sections={buildSections(refs, t, remotes, core.submodules, status)} state={sidebar} onChange={onSidebar} folders={folders} onFolders={changeFolders} onSelect={selectRef} onActivate={(section, id) => (section === "submodules" ? subs.activate(id) : menus.sidebarActivate(section, id))} onContext={(section, id, x, y) => (section === "submodules" ? subs.menuOf(id, x, y) : menus.sidebarMenu(section, id, x, y))} onFolderContext={menus.sidebarFolderMenu} onEmptyAction={menus.sidebarEmptyAction} />}
           <div className="content">
             {analysis && (
               <AnalysisView
@@ -197,6 +206,12 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
             )}
             {error && <Banner kind="error" onClose={() => core.setError(null)}>{error}</Banner>}
             {notice && !error && <Banner kind="info" onClose={() => core.setInfo(null)}>{notice}</Banner>}
+            {subs.missing.length > 0 && !submodulesSeen && !net.netBusy && (
+              <Banner kind="info" onClose={() => setSubmodulesSeen(true)}>
+                {t("sm.missingBanner", { count: subs.missing.length })}
+                <button type="button" className="link" onClick={subs.downloadMissing}>{t("sm.download")}</button>
+              </Banner>
+            )}
             <div className="viewbox" hidden={analysis || view !== "changes"}>
               <ChangesView
                 groups={groups}
@@ -207,8 +222,8 @@ export default function RepoTab({ repo: info, active, reloadKey, sidebar, onSide
                 onStage={changes.stage}
                 onUnstage={changes.unstage}
                 onUnstageAll={changes.unstageEverything}
-                onDiscard={changes.askToDiscard}
-                onFileMenu={(f, x, y) => menus.fileMenu(f.path, x, y, f.untracked || f.conflict ? undefined : { area: f.area }, { untracked: f.untracked, gone: f.letter === "D" })}
+                onDiscard={(f) => (f.submodule ? subs.discard(f) : changes.askToDiscard(f))}
+                onFileMenu={(f, x, y) => f.submodule && core.submodules.some((m) => m.path === f.path) ? subs.menuOf(f.path, x, y) : menus.fileMenu(f.path, x, y, f.untracked || f.conflict ? undefined : { area: f.area }, { untracked: f.untracked, gone: f.letter === "D" })}
                 onRowsAction={changes.onRowsAction}
                 hasStaged={groups.some((g) => g.key === "staged")}
                 onCommit={changes.doCommit}

@@ -2245,6 +2245,7 @@ dependencies = [
 name = "nurgit-git"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "nurgit-diff",
  "nurgit-graph",
  "nurgit-testrepo",

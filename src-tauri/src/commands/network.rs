@@ -273,6 +273,45 @@ pub async fn remote_push(
     .await
 }
 
+/// Pushes a branch to a branch of a remote, both chosen by the user.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn remote_push_to(
+    repo: String,
+    branch: String,
+    remote: String,
+    target: String,
+    follow: bool,
+    programs: State<'_, ProgramsState>,
+    state: State<'_, Network>,
+) -> Result<(), CodedError> {
+    let (net, _running) = state.begin(&repo);
+    git(programs.git(), move |program| {
+        nurgit_git::push_to(
+            program,
+            &PathBuf::from(repo),
+            &branch,
+            &remote,
+            &target,
+            follow,
+            &net,
+        )
+    })
+    .await
+}
+
+/// Where a push of the current branch goes, if it is known.
+#[tauri::command]
+pub async fn remote_push_target(
+    repo: String,
+    programs: State<'_, ProgramsState>,
+) -> Result<Option<String>, CodedError> {
+    git(programs.git(), move |program| {
+        nurgit_git::push_target(program, &PathBuf::from(repo))
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn remote_delete_branch(
     repo: String,

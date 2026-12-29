@@ -1,9 +1,16 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
+import Chevron from "../components/Chevron";
 import ContextMenu, { type MenuItem } from "../components/ContextMenu";
 import { CheckIcon, ChevronDownIcon } from "../components/Icons";
 import { useT } from "../i18n/context";
 
 interface Props {
+  boxRef: RefObject<HTMLDivElement>;
+  /** In pixels; `null`: what the content needs. */
+  height: number | null;
+  /** Closed, only the title shows; what was written stays. */
+  open: boolean;
+  onFold: () => void;
   /** Is there anything staged? */
   hasStaged: boolean;
   busy: boolean;
@@ -26,7 +33,7 @@ function split(message: string): { summary: string; body: string } {
 }
 
 /** Summary, description and the commit button. */
-export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage, loadRecentMessages }: Props) {
+export default function CommitBox({ boxRef, height, open, onFold, hasStaged, busy, onCommit, loadLastMessage, loadRecentMessages }: Props) {
   const t = useT();
   const [summary, setSummary] = useState("");
   const [body, setBody] = useState("");
@@ -94,15 +101,21 @@ export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage, 
   };
 
   return (
-    <div className="commitbox">
+    <div className="commitbox" ref={boxRef} style={open && height !== null ? { height } : undefined}>
       <div className="commithead">
-        <span className="label">{t("ch.commitLabel")}</span>
-        <span className="muted">{hasStaged || amend ? t("ch.commitHint") : t("ch.nothingStagedYet")}</span>
-        <button type="button" className="recentbtn" aria-haspopup="menu" aria-expanded={recent !== null} title={t("ch.recentHint")} onClick={(e) => void openRecent(e.currentTarget)}>
+        <h3>
+          <button type="button" className="sbhead" aria-expanded={open} aria-label={t("sb.fold", { title: t("ch.commitLabel") })} onClick={onFold}>
+            <span className={open ? "chev open" : "chev"}><Chevron /></span>
+            <span>{t("ch.commitLabel")}</span>
+          </button>
+        </h3>
+        <span className="muted">{!open && summary.trim() ? summary : hasStaged || amend ? t("ch.commitHint") : t("ch.nothingStagedYet")}</span>
+        {open && <button type="button" className="recentbtn" aria-haspopup="menu" aria-expanded={recent !== null} title={t("ch.recentHint")} onClick={(e) => void openRecent(e.currentTarget)}>
           {t("ch.recent")}
           <ChevronDownIcon size={12} />
-        </button>
+        </button>}
       </div>
+      {open && <>
       <div className="summarywrap">
         <input
           ref={summaryRef}
@@ -135,6 +148,7 @@ export default function CommitBox({ hasStaged, busy, onCommit, loadLastMessage, 
         </button>
       </div>
       {amend && <p className="muted amendwarn">{t("ch.amendWarn")}</p>}
+      </>}
       {recent && <ContextMenu {...recent} onClose={closeRecent} />}
     </div>
   );

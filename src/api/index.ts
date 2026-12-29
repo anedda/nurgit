@@ -8,5 +8,6 @@ export * from "./history";
 export * from "./files";
 export * from "./refs";
 export * from "./network";
+export * from "./submodules";
 export * from "./merge";
 export * from "./analysis";

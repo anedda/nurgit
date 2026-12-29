@@ -25,6 +25,9 @@ export interface TabCommands {
   newTag: TabCommand;
   stash: TabCommand;
   addRemote: TabCommand;
+  addSubmodule: TabCommand;
+  /** Needs at least one submodule. */
+  updateSubmodules: TabCommand;
   openTerminal: TabCommand;
   /** Needs an editor in the settings. */
   openEditor: TabCommand;
@@ -105,6 +108,8 @@ export function buildMenus(o: AppMenuInput): Menu[] {
         { label: t("sb.addTag"), ...command("newTag") },
         { label: t("sb.addStash"), ...command("stash") },
         { label: t("sb.addRemote"), separator: true, ...command("addRemote") },
+        { label: t("menu.addSubmodule"), ...command("addSubmodule") },
+        { label: t("menu.updateSubmodules"), ...command("updateSubmodules") },
         { label: t("menu.openTerminalRepo"), separator: true, ...command("openTerminal") },
         { label: t("menu.openEditorRepo"), ...command("openEditor") },
         { label: t("menu.reflog"), separator: true, ...command("reflog") },

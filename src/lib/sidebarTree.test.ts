@@ -74,19 +74,37 @@ describe("buildRows: the pinned entry and the prefixes", () => {
     const rows = buildRows(list, { filter: "", chosen: none, openByDefault: true, groupByPrefix: true });
     expect(names(rows)).toEqual([
       "feature/(1)", "login", "backup-x/(1)", "y",
-      "backup-/(2)", "old", "older", "a_/(2)", "b", "c",
+      "backup/(2)", "backup-old", "backup-older", "a/(2)", "a_b", "a_c",
       "zeta", "solo-one", "-odd", "end-",
     ]);
   });
 
   it("leaves the names alone when the option is off", () => {
     const rows = buildRows(list, { filter: "", chosen: none, openByDefault: true });
-    expect(names(rows)).not.toContain("backup-/(2)");
+    expect(names(rows)).not.toContain("backup/(2)");
   });
 
   it("closes a prefix folder by default and opens it when it holds the entry to keep", () => {
-    expect(names(buildRows(list, { filter: "", chosen: none, openByDefault: false, groupByPrefix: true }))).toContain("backup-/(2,closed)");
+    expect(names(buildRows(list, { filter: "", chosen: none, openByDefault: false, groupByPrefix: true }))).toContain("backup/(2,closed)");
     const kept = buildRows(list, { filter: "", chosen: none, openByDefault: false, groupByPrefix: true, keep: (x) => x.label === "backup-old" });
-    expect(names(kept)).toContain("backup-/(2)");
+    expect(names(kept)).toContain("backup/(2)");
+  });
+
+  const all = { filter: "", chosen: none, openByDefault: true, groupByPrefix: true };
+
+  it("names the folder of a prefix up to its last letter or number, and the entries in full", () => {
+    expect(names(buildRows([e("ESGR0-101"), e("ESGR0-102"), e("été--a"), e("été_-b")], all))).toEqual([
+      "ESGR0/(2)", "ESGR0-101", "ESGR0-102", "été/(2)", "été--a", "été_-b",
+    ]);
+  });
+
+  it("puts a prefix in the folder of the same name when there is one", () => {
+    const rows = buildRows([e("fix/a"), e("fix-b"), e("other")], all);
+    expect(names(rows)).toEqual(["fix/(2)", "a", "fix-b", "other"]);
+  });
+
+  it("leaves what comes before a slash to the folders, and keeps the prefix in the name", () => {
+    const rows = buildRows([e("feature/login"), e("feature/X1-a"), e("feature/X1-b")], all);
+    expect(names(rows)).toEqual(["feature/(3)", "X1/(2)", "X1-a", "X1-b", "login"]);
   });
 });

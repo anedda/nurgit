@@ -243,7 +243,7 @@ fn conflict_shows_ours_against_the_file_with_markers() {
 #[test]
 fn submodule_is_not_compared() {
     let repo = TestRepo::linear(1);
-    let mut e = StatusEntry {
+    let e = StatusEntry {
         path: "libs/sub".into(),
         orig_path: None,
         index: None,
@@ -252,11 +252,10 @@ fn submodule_is_not_compared() {
         untracked: false,
         submodule: true,
     };
-    assert_eq!(
+    assert!(matches!(
         file_diff("git", repo.path(), &e, Area::Unstaged).unwrap(),
-        FileDiff::Submodule
-    );
-    e.submodule = false;
+        FileDiff::Submodule { listed: false, .. }
+    ));
 }
 
 #[test]

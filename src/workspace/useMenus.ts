@@ -21,7 +21,7 @@ export function useMenus(core: Core, dialogs: Dialogs, a: Actions) {
   const t = useT();
   const { repo, run, refs, remotes, setError, setInfo } = core;
   const { setConfirm, setMenu, setChoice, setFileHistory } = dialogs;
-  const { askSquash, pickMany, askNewBranch, askNewTag, askAddRemote, askRename, askMerge, askRebase, askRebaseInteractive, askForcePush, askPushTag, askSetUpstream, unsetUpstream, deleteBranch, askReset, askDeleteRemoteBranch, askDeleteRemoteTag, askSetRemoteUrl, askRenameRemote, askRemoveRemote, defaultRemote, afterOutcome, goTo } = a;
+  const { askSquash, pickMany, askNewBranch, askNewTag, askAddRemote, askRename, askMerge, askRebase, askRebaseInteractive, askPushTo, askForcePush, askPushTag, askSetUpstream, unsetUpstream, deleteBranch, askReset, askDeleteRemoteBranch, askDeleteRemoteTag, askSetRemoteUrl, askRenameRemote, askRemoveRemote, defaultRemote, afterOutcome, goTo } = a;
 
   /** Puts a text on the clipboard and says so. */
   const copy = (text: string) => void copyText(text).then((ok) => ok && setInfo(t("menu.copied")));
@@ -66,7 +66,8 @@ export function useMenus(core: Core, dialogs: Dialogs, a: Actions) {
         { label: t("menu.mergeInto"), separator: true, disabled: isCurrent || !refs?.head, hint: isCurrent ? t("hint.current") : t("hint.detached"), onClick: () => askMerge(id) },
         { label: t("menu.rebaseOnto"), disabled: isCurrent || !refs?.head, hint: isCurrent ? t("hint.current") : t("hint.detached"), onClick: () => askRebase(id) },
         { label: t("menu.rebaseInteractiveOnto"), disabled: isCurrent || !refs?.head, hint: isCurrent ? t("hint.current") : t("hint.detached"), onClick: () => askRebaseInteractive(id) },
-        { label: t("menu.forcePush"), separator: true, disabled: !isCurrent || remotes.length === 0, hint: !isCurrent ? t("hint.onlyCurrent") : t("hint.noRemote"), onClick: askForcePush },
+        { label: t("menu.pushTo"), separator: true, disabled: remotes.length === 0, hint: t("hint.noRemote"), onClick: () => askPushTo(id) },
+        { label: t("menu.forcePush"), disabled: !isCurrent || remotes.length === 0, hint: !isCurrent ? t("hint.onlyCurrent") : t("hint.noRemote"), onClick: askForcePush },
         { label: t("menu.delete"), danger: true, disabled: isCurrent, hint: t("hint.deleteCurrent"), onClick: () => deleteBranch(id) },
       ];
     } else if (section === "remotes") {
@@ -141,6 +142,7 @@ export function useMenus(core: Core, dialogs: Dialogs, a: Actions) {
       y,
       items: [
         { label: t("tb.push"), onClick: a.doPush },
+        { label: t("menu.pushTo"), disabled: !refs?.head, hint: t("hint.detached"), onClick: () => refs?.head && askPushTo(refs.head) },
         { label: t("menu.forcePush"), disabled: !refs?.head, hint: t("hint.detached"), onClick: askForcePush },
       ],
     });

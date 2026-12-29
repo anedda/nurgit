@@ -309,7 +309,15 @@ window.__TAURI_INTERNALS__ = {
         if (b) { b.upstream = args.upstream; b.gone = false; }
         return null;
       }
-      case 'remote_push': case 'remote_push_tag': case 'remote_delete_branch': case 'remote_delete_tag': case 'askpass_answer': return null;
+      case 'remote_push_target': return window.__pushTarget || null;
+      case 'remote_push': if (window.__pushFail) throw { code: 'err.git.failed', params: { code: '1', stderr: window.__pushFail } }; return null;
+      case 'remote_push_to': case 'remote_push_tag': case 'remote_delete_branch': case 'remote_delete_tag': case 'askpass_answer': return null;
+      case 'submodules_list': return JSON.parse(JSON.stringify(window.__submodules || []));
+      case 'submodule_update': case 'submodule_advance':
+        for (const m of window.__submodules) if (!args.path || m.path === args.path) { if (m.state === 'moved' && window.__status) window.__status.entries = window.__status.entries.filter((e) => e.path !== m.path); m.head = cmd === 'submodule_update' ? m.recorded : 'e'.repeat(40); m.state = m.head === m.recorded ? 'current' : 'moved'; }
+        return null;
+      case 'submodule_remove': window.__submodules = window.__submodules.filter((m) => m.path !== args.path); return null;
+      case 'submodule_sync': case 'submodule_add': return null;
       case 'operation_state': return window.__op || null;
       case 'merge_message': return "Merge branch 'other'\\n\\nExtra line";
       case 'conflict_read': return window.__conflict;

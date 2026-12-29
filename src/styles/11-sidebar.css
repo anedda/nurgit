@@ -80,7 +80,8 @@
   cursor: default;
 }
 .sbsec h3,
-.fgroup h3 {
+.fgroup h3,
+.commithead h3 {
   margin: 0;
   font-size: var(--fs-xs);
   font-weight: 600;
